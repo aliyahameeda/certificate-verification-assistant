@@ -8,16 +8,36 @@ $pageTitle = 'Add Institution - ' . APP_NAME;
 $error = '';
 $success = '';
 
+$districts = [
+    'Thiruvananthapuram',
+    'Kollam',
+    'Pathanamthitta',
+    'Alappuzha',
+    'Kottayam',
+    'Idukki',
+    'Ernakulam',
+    'Thrissur',
+    'Palakkad',
+    'Malappuram',
+    'Kozhikode',
+    'Wayanad',
+    'Kannur',
+    'Kasaragod',
+];
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = trim($_POST['name'] ?? '');
     $address = trim($_POST['address'] ?? '');
+    $district = trim($_POST['district'] ?? '');
     $latitude = trim($_POST['latitude'] ?? '') ?: null;
     $longitude = trim($_POST['longitude'] ?? '') ?: null;
-    if (empty($name) || empty($address)) {
-        $error = 'Institution name and address are required.';
+    if (empty($name) || empty($address) || empty($district)) {
+        $error = 'Institution name, address and district are required.';
+    } elseif (!in_array($district, $districts, true)) {
+        $error = 'Please select a valid district.';
     } else {
-        $stmt = $pdo->prepare('INSERT INTO institutions (name, address, latitude, longitude) VALUES (?, ?, ?, ?)');
-        $stmt->execute([$name, $address, $latitude, $longitude]);
+        $stmt = $pdo->prepare('INSERT INTO institutions (name, address, district, latitude, longitude) VALUES (?, ?, ?, ?, ?)');
+        $stmt->execute([$name, $address, $district, $latitude, $longitude]);
         $success = 'Institution added successfully.';
         $_POST = [];
     }
@@ -39,6 +59,17 @@ require_once __DIR__ . '/../includes/header.php';
         <div class="form-group">
             <label for="address">Address / Location *</label>
             <textarea id="address" name="address" rows="2" required><?= htmlspecialchars($_POST['address'] ?? '') ?></textarea>
+        </div>
+        <div class="form-group">
+            <label for="district">District *</label>
+            <select id="district" name="district" required>
+                <option value="">Select district</option>
+                <?php foreach ($districts as $d): ?>
+                    <option value="<?= htmlspecialchars($d) ?>" <?= (($_POST['district'] ?? '') === $d) ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($d) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
         </div>
         <div class="grid-2">
             <div class="form-group">

@@ -15,4 +15,23 @@ document.addEventListener('DOMContentLoaded', function() {
             navLinks.classList.toggle('is-open');
         });
     }
+
+    // Registration role -> district toggle
+    var roleSelect = document.getElementById('role');
+    var districtGroup = document.getElementById('district-group');
+    if (roleSelect && districtGroup) {
+        var updateDistrictVisibility = function() {
+            if (roleSelect.value === 'officer') {
+                districtGroup.style.display = '';
+            } else {
+                districtGroup.style.display = 'none';
+                var districtSelect = document.getElementById('district');
+                if (districtSelect) {
+                    districtSelect.value = '';
+                }
+            }
+        };
+        roleSelect.addEventListener('change', updateDistrictVisibility);
+        updateDistrictVisibility();
+    }
 });

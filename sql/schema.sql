@@ -11,6 +11,9 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     full_name VARCHAR(100) NOT NULL,
     role ENUM('admin', 'officer') NOT NULL,
+    district VARCHAR(100) NULL,
+    latitude DECIMAL(10, 8) NULL,
+    longitude DECIMAL(11, 8) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -19,6 +22,7 @@ CREATE TABLE institutions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(200) NOT NULL,
     address TEXT NOT NULL,
+    district VARCHAR(100) NULL,
     latitude DECIMAL(10, 8) NULL,
     longitude DECIMAL(11, 8) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -70,6 +74,6 @@ CREATE INDEX idx_task_assignments_officer ON task_assignments(officer_id);
 CREATE INDEX idx_verification_results_officer ON verification_results(officer_id);
 
 -- Default users - password for both is 'password'. Change in production.
-INSERT INTO users (username, password_hash, full_name, role) VALUES
-('admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'System Admin', 'admin'),
-('officer1', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Verification Officer One', 'officer');
+INSERT INTO users (username, password_hash, full_name, role, district, latitude, longitude) VALUES
+('admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'System Admin', 'admin', NULL, NULL, NULL),
+('officer1', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Verification Officer One', 'officer', NULL, NULL, NULL);
