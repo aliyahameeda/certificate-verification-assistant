@@ -10,7 +10,7 @@ if (!$task_id) {
     exit;
 }
 
-$stmt = $pdo->prepare('SELECT t.*, i.name AS institution_name FROM tasks t JOIN institutions i ON i.id = t.institution_id WHERE t.id = ?');
+$stmt = $pdo->prepare('SELECT t.*, i.name AS institution_name, i.district AS institution_district FROM tasks t JOIN institutions i ON i.id = t.institution_id WHERE t.id = ?');
 $stmt->execute([$task_id]);
 $task = $stmt->fetch();
 if (!$task) {
@@ -22,7 +22,14 @@ if ($task['status'] !== 'pending') {
     exit;
 }
 
-$officers = $pdo->query("SELECT id, full_name, username FROM users WHERE role = 'officer' ORDER BY full_name")->fetchAll();
+$officerNotice = '';
+$officerStmt = $pdo->prepare("SELECT id, full_name, username FROM users WHERE role = 'officer' AND district = ? ORDER BY full_name");
+$officerStmt->execute([$task['institution_district']]);
+$officers = $officerStmt->fetchAll();
+if (empty($officers)) {
+    $officers = $pdo->query("SELECT id, full_name, username FROM users WHERE role = 'officer' ORDER BY full_name")->fetchAll();
+    $officerNotice = 'No officers found in this district, showing all available officers';
+}
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -43,6 +50,7 @@ require_once __DIR__ . '/../includes/header.php';
 <h1 class="page-title">Assign task to officer</h1>
 
 <?php if ($error): ?><div class="alert alert-error"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+<?php if ($officerNotice): ?><div class="alert"><?= htmlspecialchars($officerNotice) ?></div><?php endif; ?>
 
 <div class="card">
     <p><strong>Certificate:</strong> <?= htmlspecialchars($task['certificate_ref']) ?></p>

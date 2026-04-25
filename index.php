@@ -54,7 +54,7 @@ require_once __DIR__ . '/includes/header.php';
         Not registered yet?
         <a href="<?= APP_URL ?>/register.php" style="color: var(--primary); text-decoration: none;">Create account</a>
     </p>
-    <p class="login-hint">Default: admin / password or officer1 / password</p>
+    
 </div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

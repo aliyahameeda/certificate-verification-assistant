@@ -1,4 +1,5 @@
 <?php
+$currentPage = basename($_SERVER['PHP_SELF']);
 if (!defined('APP_NAME')) require_once __DIR__ . '/../config/config.php';
 $current = currentUser();
 ?>
@@ -38,12 +39,16 @@ $current = currentUser();
                         <li><a href="<?= APP_URL ?>/admin/institutions.php">Institutions</a></li>
                         <li><a href="<?= APP_URL ?>/admin/tasks.php">Tasks</a></li>
                         <li><a href="<?= APP_URL ?>/admin/assign-task.php">Assign Tasks</a></li>
-                    <?php else: ?>
-                        <li><a href="<?= APP_URL ?>/officer/dashboard.php">Dashboard</a></li>
-                        <li><a href="<?= APP_URL ?>/officer/dashboard.php">My Tasks</a></li>
-                        <li><a href="<?= APP_URL ?>/officer/dashboard.php">Weekly Schedule</a></li>
-                    <?php endif; ?>
-                    <li><a href="<?= $dashboardUrl ?>">Home</a></li>
+                        <?php else: ?>
+    <li><a href="<?= APP_URL ?>/officer/dashboard.php">Dashboard</a></li>
+
+    <?php if ($currentPage != 'index.php' && $currentPage != 'register.php'): ?>
+        <li><a href="<?= APP_URL ?>/officer/dashboard.php">My Tasks</a></li>
+        <li><a href="<?= APP_URL ?>/officer/dashboard.php">Weekly Schedule</a></li>
+    <?php endif; ?>
+
+<?php endif; ?>
+                    <li><a href="home.php">Home</a></li>
                     <li>
                         <span class="user-info">
                             <?= htmlspecialchars($current['full_name']) ?> (<?= ucfirst($current['role']) ?>)

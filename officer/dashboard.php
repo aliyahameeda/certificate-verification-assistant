@@ -8,7 +8,7 @@ $officer_id = (int)$_SESSION['user_id'];
 
 // Assigned tasks (all)
 $stmt = $pdo->prepare("
-    SELECT t.id, t.certificate_ref, t.scheduled_date, t.status,
+    SELECT t.id, t.certificate_ref, t.scheduled_date, t.status, t.certificate_path,
            i.name AS institution_name, i.address, i.latitude, i.longitude
     FROM task_assignments ta
     JOIN tasks t ON t.id = ta.task_id
@@ -19,104 +19,82 @@ $stmt = $pdo->prepare("
 $stmt->execute([$officer_id]);
 $assignedTasks = $stmt->fetchAll();
 
-// Group by date for day selector
-$dates = [];
+// Group by scheduled_date (cards)
+$tasksByDate = [];
 foreach ($assignedTasks as $t) {
-    $dates[$t['scheduled_date']] = ($dates[$t['scheduled_date']] ?? 0) + 1;
+    $tasksByDate[$t['scheduled_date']][] = $t;
 }
-ksort($dates);
-
-$selected_date = $_GET['date'] ?? (count($dates) ? array_key_first($dates) : date('Y-m-d'));
-$tasksForDay = array_filter($assignedTasks, fn($t) => $t['scheduled_date'] === $selected_date);
+ksort($tasksByDate);
 
 $pageTitle = 'Officer Dashboard - ' . APP_NAME;
-$extraHead = '<script src="https://maps.googleapis.com/maps/api/js?key=' . (defined('GOOGLE_MAPS_API_KEY') ? GOOGLE_MAPS_API_KEY : '') . '&libraries=geometry" async defer></script>';
 $extraScripts = '<script src="' . APP_URL . '/assets/js/officer-dashboard.js"></script>';
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
 <h1 class="page-title">My assigned certificates</h1>
 
-<div class="card">
-    <h2>Select day</h2>
-    <div class="day-selector">
-        <label for="day">Visit date:</label>
-        <select id="day" name="day">
-            <?php foreach ($dates as $d => $count): ?>
-                <option value="<?= htmlspecialchars($d) ?>" <?= $d === $selected_date ? 'selected' : '' ?>><?= htmlspecialchars($d) ?> (<?= $count ?> visit<?= $count !== 1 ? 's' : '' ?>)</option>
-            <?php endforeach; ?>
-            <?php if (empty($dates)): ?>
-                <option value="<?= htmlspecialchars(date('Y-m-d')) ?>">No assignments</option>
-            <?php endif; ?>
-        </select>
-    </div>
-</div>
+<?php if (!empty($tasksByDate)): ?>
+    <?php foreach ($tasksByDate as $date => $tasks): ?>
+        <div class="card">
+            <div class="tasks-date-header">
+                <h2><?= htmlspecialchars($date) ?></h2>
+                <div class="text-muted"><?= count($tasks) ?> visit<?= count($tasks) !== 1 ? 's' : '' ?></div>
+            </div>
 
-<?php if (empty($tasksForDay) && !empty($assignedTasks)): ?>
-    <div class="alert alert-info">No visits scheduled for this date. Choose another date from the dropdown.</div>
-<?php endif; ?>
+            <div class="task-cards">
+                <?php foreach ($tasks as $t): ?>
+                    <?php
+                        $status = $t['status'];
+                        $isDone = ($status === 'verified' || $status === 'completed');
+                        $statusLabel = ucfirst(str_replace('_', ' ', $status));
+                        $statusTone = $isDone ? 'success' : 'warning';
+                        $certUrl = $t['certificate_path'] ? (APP_URL . '/' . ltrim($t['certificate_path'], '/')) : '';
+                    ?>
+                    <div class="task-card" data-task-id="<?= (int)$t['id'] ?>">
+                        <div class="task-card-top">
+                            <div>
+                                <div class="task-inst"><?= htmlspecialchars($t['institution_name']) ?></div>
+                                <div class="task-cert">Certificate: <strong><?= htmlspecialchars($t['certificate_ref']) ?></strong></div>
+                                <div class="task-address"><?= htmlspecialchars($t['address']) ?></div>
+                            </div>
+                            <div>
+                                <span class="status-pill status-<?= $statusTone ?>"><?= htmlspecialchars($statusLabel) ?></span>
+                            </div>
+                        </div>
 
-<?php if (!empty($tasksForDay)): ?>
-<div class="card">
-    <h2>Institutions to visit on <?= htmlspecialchars($selected_date) ?></h2>
-    <div id="map"></div>
-    <div class="travel-summary" id="travel-summary">
-        <div class="item">Total distance: <strong id="total-distance">—</strong> km</div>
-        <div class="item">Estimated petrol: <strong id="total-petrol">—</strong> L</div>
-        <div class="item">Estimated cost: <strong id="total-cost">—</strong></div>
-    </div>
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Certificate Ref</th>
-                    <th>Institution</th>
-                    <th>Address</th>
-                    <th>Distance</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($tasksForDay as $t): ?>
-                    <tr data-task-id="<?= (int)$t['id'] ?>" data-lat="<?= htmlspecialchars($t['latitude'] ?? '') ?>" data-lng="<?= htmlspecialchars($t['longitude'] ?? '') ?>" data-address="<?= htmlspecialchars($t['address']) ?>">
-                        <td><?= htmlspecialchars($t['certificate_ref']) ?></td>
-                        <td><?= htmlspecialchars($t['institution_name']) ?></td>
-                        <td><?= htmlspecialchars($t['address']) ?></td>
-                        <td class="distance-cell">—</td>
-                        <td><span class="badge badge-<?= str_replace('_', '-', $t['status']) ?>"><?= ucfirst(str_replace('_', ' ', $t['status'])) ?></span></td>
-                        <td>
-                            <?php if ($t['status'] !== 'verified'): ?>
+                        <div class="task-metrics">
+                            <div class="metric"><span class="label">Distance</span><span class="value" data-distance>—</span></div>
+                            <div class="metric"><span class="label">Petrol</span><span class="value" data-petrol>—</span></div>
+                            <div class="metric"><span class="label">Cost</span><span class="value" data-cost>—</span></div>
+                        </div>
+
+                        <div class="task-actions">
+                            <?php if ($certUrl): ?>
+                                <a class="btn btn-sm btn-outline" href="<?= htmlspecialchars($certUrl) ?>" target="_blank" rel="noopener">View Certificate</a>
+                            <?php else: ?>
+                                <button class="btn btn-sm btn-outline" type="button" disabled>View Certificate</button>
+                            <?php endif; ?>
+
+                            <button class="btn btn-sm btn-primary js-calc-distance" type="button" data-task-id="<?= (int)$t['id'] ?>">Calculate Distance</button>
+
+                            <?php if (!$isDone): ?>
                                 <a href="verify.php?id=<?= (int)$t['id'] ?>" class="btn btn-sm btn-primary">Mark result</a>
                             <?php else: ?>
-                                <span class="text-muted">Done</span>
+                                <span class="text-muted">Completed</span>
                             <?php endif; ?>
-                        </td>
-                    </tr>
+                        </div>
+                        <div class="task-msg text-muted" data-msg></div>
+                    </div>
                 <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
+            </div>
+        </div>
+    <?php endforeach; ?>
 
-<script>
-window.OFFICER_DATA = {
-    tasks: <?= json_encode(array_map(function($t) {
-        return [
-            'id' => (int)$t['id'],
-            'certificate_ref' => $t['certificate_ref'],
-            'institution_name' => $t['institution_name'],
-            'address' => $t['address'],
-            'latitude' => $t['latitude'],
-            'longitude' => $t['longitude'],
-            'status' => $t['status'],
-        ];
-    }, $tasksForDay)) ?>,
-    apiKey: '<?= htmlspecialchars(GOOGLE_MAPS_API_KEY) ?>',
-    petrolPerKm: <?= (float)AVG_FUEL_CONSUMPTION_L_PER_KM ?>,
-    costPerKm: <?= (float)PETROL_RATE_PER_KM ?>
-};
-</script>
+    <script>
+    window.OFFICER_DASH = {
+        calcUrl: '<?= APP_URL ?>/officer/calculate-distance.php'
+    };
+    </script>
 <?php endif; ?>
 
 <?php if (empty($assignedTasks)): ?>

@@ -34,12 +34,7 @@ body {
     flex-direction: column;
 }
 
-/* Auth helper text */
-.login-hint {
-    margin-top: 1rem;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
+
 
 /* Header / Top navigation */
 .main-header {
@@ -212,6 +207,115 @@ body {
 .btn-block { width: 100%; text-align: center; }
 
 .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+
+/* Officer dashboard - task cards */
+.tasks-date-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.task-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.task-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.04);
+    padding: 1rem;
+}
+
+.task-card-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.task-inst {
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.task-cert {
+    color: var(--text);
+    margin-top: 0.25rem;
+}
+
+.task-address {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.status-warning {
+    background: rgba(249, 115, 22, 0.12);
+    color: var(--primary-dark);
+    border-color: rgba(249, 115, 22, 0.25);
+}
+
+.status-success {
+    background: rgba(22, 163, 74, 0.12);
+    color: var(--success);
+    border-color: rgba(22, 163, 74, 0.25);
+}
+
+.task-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 10px;
+    background: rgba(249, 115, 22, 0.06);
+    border: 1px solid rgba(249, 115, 22, 0.12);
+    margin-bottom: 0.75rem;
+}
+
+.task-metrics .metric .label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.task-metrics .metric .value {
+    display: block;
+    font-weight: 700;
+    margin-top: 0.15rem;
+}
+
+.task-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.task-msg {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+    .task-cards {
+        grid-template-columns: 1fr;
+    }
+}
 
 /* Forms */
 .form-group {
