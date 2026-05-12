@@ -6,7 +6,7 @@ requireAdmin();
 
 $pageTitle = 'Institutions - ' . APP_NAME;
 $institutions = $pdo->query('SELECT id, name, address, latitude, longitude FROM institutions ORDER BY name')->fetchAll();
-
+$hideHomeLink = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <h1 class="page-title">Institutions</h1>

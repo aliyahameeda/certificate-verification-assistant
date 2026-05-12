@@ -12,59 +12,6 @@ function jsonOut(array $data, int $code = 200): void {
     exit;
 }
 
-function callDistanceMatrix(float $origLat, float $origLng, float $destLat, float $destLng): array {
-    $key = defined('GOOGLE_MAPS_API_KEY') ? GOOGLE_MAPS_API_KEY : '';
-    if (!$key || $key === 'YOUR_GOOGLE_MAPS_API_KEY') {
-        return [null, 'Google Maps API key is not configured.'];
-    }
-
-    $orig = $origLat . ',' . $origLng;
-    $dest = $destLat . ',' . $destLng;
-    $url = 'https://maps.googleapis.com/maps/api/distancematrix/json'
-        . '?origins=' . urlencode($orig)
-        . '&destinations=' . urlencode($dest)
-        . '&mode=driving'
-        . '&units=metric'
-        . '&key=' . urlencode($key);
-
-    $body = null;
-    if (function_exists('curl_init')) {
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 12,
-        ]);
-        $body = curl_exec($ch);
-        curl_close($ch);
-    } else {
-        $body = @file_get_contents($url);
-    }
-
-    if (!$body) {
-        return [null, 'Unable to contact Distance Matrix service.'];
-    }
-
-    $json = json_decode($body, true);
-    if (!is_array($json) || ($json['status'] ?? '') !== 'OK') {
-        $status = $json['status'] ?? 'UNKNOWN';
-        return [null, 'Distance Matrix failed (' . $status . ').'];
-    }
-
-    $element = $json['rows'][0]['elements'][0] ?? null;
-    if (!is_array($element) || ($element['status'] ?? '') !== 'OK') {
-        $status = is_array($element) ? ($element['status'] ?? 'UNKNOWN') : 'UNKNOWN';
-        return [null, 'No route found (' . $status . ').'];
-    }
-
-    $meters = $element['distance']['value'] ?? null;
-    if (!is_numeric($meters)) {
-        return [null, 'Distance Matrix returned invalid distance.'];
-    }
-
-    $km = ((float)$meters) / 1000.0;
-    return [$km, ''];
-}
-
 $task_id = (int)($_POST['task_id'] ?? $_GET['task_id'] ?? 0);
 if (!$task_id) {
     jsonOut(['ok' => false, 'message' => 'Invalid task.'], 400);
@@ -98,15 +45,86 @@ if ($row['inst_latitude'] === null || $row['inst_longitude'] === null) {
     jsonOut(['ok' => false, 'message' => 'Institution coordinates are missing.'], 400);
 }
 
-$origLat = (float)$row['base_latitude'];
-$origLng = (float)$row['base_longitude'];
-$destLat = (float)$row['inst_latitude'];
-$destLng = (float)$row['inst_longitude'];
-
-[$distanceKm, $err] = callDistanceMatrix($origLat, $origLng, $destLat, $destLng);
-if ($err) {
-    jsonOut(['ok' => false, 'message' => $err], 400);
+if (!defined('ORS_API_KEY') || empty(ORS_API_KEY)) {
+    jsonOut([
+        'ok' => false,
+        'message' => 'API key missing. Define ORS_API_KEY in config.php'
+    ], 500);
 }
+
+$startLat = (float)$row['base_latitude'];
+$startLng = (float)$row['base_longitude'];
+$endLat = (float)$row['inst_latitude'];
+$endLng = (float)$row['inst_longitude'];
+
+$url = "https://api.openrouteservice.org/v2/directions/driving-car";
+
+$data = [
+    "coordinates" => [
+        [$startLng, $startLat],
+        [$endLng, $endLat]
+    ]
+];
+
+$options = [
+    "http" => [
+        "header"  => "Content-Type: application/json\r\nAuthorization: " . ORS_API_KEY . "\r\n",
+        "method"  => "POST",
+        "content" => json_encode($data),
+    ]
+];
+
+$ch = curl_init();
+
+curl_setopt_array($ch, [
+    CURLOPT_URL => "https://api.openrouteservice.org/v2/directions/driving-car",
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POST => true,
+    CURLOPT_HTTPHEADER => [
+        "Authorization: " . ORS_API_KEY,
+        "Content-Type: application/json"
+    ],
+    CURLOPT_POSTFIELDS => json_encode([
+        "coordinates" => [
+            [(float)$row['base_longitude'], (float)$row['base_latitude']],
+            [(float)$row['inst_longitude'], (float)$row['inst_latitude']]
+        ]
+    ])
+]);
+
+$response = curl_exec($ch);
+
+if (curl_errno($ch)) {
+    jsonOut([
+        'ok' => false,
+        'message' => 'CURL Error: ' . curl_error($ch)
+    ], 500);
+}
+
+$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+if ($httpCode !== 200) {
+    jsonOut([
+        'ok' => false,
+        'message' => 'Routing API failed',
+        'http_code' => $httpCode,
+        'response' => $response
+    ], 500);
+}
+
+$data = json_decode($response, true);
+
+if (!isset($data['routes'][0]['summary']['distance'])) {
+    jsonOut([
+        'ok' => false,
+        'message' => 'Invalid API response',
+        'debug' => $data
+    ], 500);
+}
+
+$distance_m = $data['routes'][0]['summary']['distance'];
+$distanceKm = $distance_m / 1000;
 
 // Requirement formulas
 $petrolUsed = $distanceKm / 15.0;

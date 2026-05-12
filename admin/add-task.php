@@ -171,8 +171,16 @@ require_once __DIR__ . '/../includes/header.php';
             (data.officers || []).forEach(officer => {
                 const option = document.createElement('option');
                 option.value = officer.id;
-                option.textContent = officer.full_name + ' (' + officer.username + ')';
-                if (selectedOfficerId && Number(officer.id) === selectedOfficerId) {
+                let label = officer.full_name + ' (' + officer.username + ')';
+
+if (officer.ai_recommended == 1) {
+    label += ' AI Recommended';
+}
+
+option.textContent = label;
+                const matchPosted = selectedOfficerId && Number(officer.id) === selectedOfficerId;
+                const selectAiDefault = !selectedOfficerId && Number(officer.ai_recommended) === 1;
+                if (matchPosted || selectAiDefault) {
                     option.selected = true;
                 }
                 officerSelect.appendChild(option);

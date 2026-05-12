@@ -37,18 +37,19 @@ $current = currentUser();
                     <?php if ($isAdmin): ?>
                         <li><a href="<?= APP_URL ?>/admin/dashboard.php">Dashboard</a></li>
                         <li><a href="<?= APP_URL ?>/admin/institutions.php">Institutions</a></li>
-                        <li><a href="<?= APP_URL ?>/admin/tasks.php">Tasks</a></li>
-                        <li><a href="<?= APP_URL ?>/admin/assign-task.php">Assign Tasks</a></li>
+                        
+                       
                         <?php else: ?>
-    <li><a href="<?= APP_URL ?>/officer/dashboard.php">Dashboard</a></li>
 
-    <?php if ($currentPage != 'index.php' && $currentPage != 'register.php'): ?>
-        <li><a href="<?= APP_URL ?>/officer/dashboard.php">My Tasks</a></li>
-        <li><a href="<?= APP_URL ?>/officer/dashboard.php">Weekly Schedule</a></li>
-    <?php endif; ?>
+<?php if ($currentPage != 'index.php' && $currentPage != 'register.php'): ?>
+    <li><a href="<?= APP_URL ?>/officer/dashboard.php">Dashboard</a></li>
+    <li><a href="<?= APP_URL ?>/officer/set-base-location.php">Set Base Location</a></li>
+<?php endif; ?>
 
 <?php endif; ?>
-                    <li><a href="home.php">Home</a></li>
+<?php if (empty($hideHomeLink)): ?>
+    <li><a href="home.php">Home</a></li>
+<?php endif; ?>
                     <li>
                         <span class="user-info">
                             <?= htmlspecialchars($current['full_name']) ?> (<?= ucfirst($current['role']) ?>)

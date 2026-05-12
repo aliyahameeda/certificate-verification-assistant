@@ -31,7 +31,7 @@ $stmt = $pdo->query("
     LIMIT 20
 ");
 $recentTasks = $stmt->fetchAll();
-
+$hideHomeLink = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <h1 class="page-title">Admin Dashboard</h1>
@@ -65,7 +65,7 @@ require_once __DIR__ . '/../includes/header.php';
         <a href="add-institution.php" class="btn btn-primary">Add Institution</a>
         <a href="add-task.php" class="btn btn-primary">Add Verification Task</a>
         <a href="institutions.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">View Institutions</a>
-        <a href="tasks.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">View All Tasks</a>
+        
     </div>
 </div>
 
