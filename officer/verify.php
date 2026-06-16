@@ -25,7 +25,7 @@ if (!$task) {
     header('Location: dashboard.php');
     exit;
 }
-if ($task['status'] === 'verified') {
+if (in_array($task['status'], ['completed', 'verified'], true)) {
     header('Location: dashboard.php');
     exit;
 }
@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->beginTransaction();
         try {
             $pdo->prepare('INSERT INTO verification_results (task_id, officer_id, result, remarks) VALUES (?, ?, ?, ?)')->execute([$task_id, $officer_id, $result, $remarks ?: null]);
-            $pdo->prepare("UPDATE tasks SET status = 'verified' WHERE id = ?")->execute([$task_id]);
+            $pdo->prepare("UPDATE tasks SET status = 'completed' WHERE id = ?")->execute([$task_id]);
             $pdo->commit();
             header('Location: dashboard.php?verified=1');
             exit;

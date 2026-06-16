@@ -22,3 +22,6 @@ try {
 } catch (PDOException $e) {
     die('Database connection failed: ' . $e->getMessage());
 }
+
+require_once __DIR__ . '/../includes/schema_helpers.php';
+ensureTaskSchema($pdo);

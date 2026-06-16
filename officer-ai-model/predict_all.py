@@ -56,6 +56,7 @@ def main() -> None:
         sys.exit(0)
 
     df["score"] = probs
+
     result = df[["officer_id", "score"]].to_dict(orient="records")
     print(json.dumps(result))
 

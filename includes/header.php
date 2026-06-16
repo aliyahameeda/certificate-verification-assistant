@@ -36,7 +36,7 @@ $current = currentUser();
                 <ul class="nav-links">
                     <?php if ($isAdmin): ?>
                         <li><a href="<?= APP_URL ?>/admin/dashboard.php">Dashboard</a></li>
-                        <li><a href="<?= APP_URL ?>/admin/institutions.php">Institutions</a></li>
+                        <li><a href="<?= APP_URL ?>/admin/institutions.php">Issuing Authority</a></li>
                         
                        
                         <?php else: ?>

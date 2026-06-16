@@ -27,7 +27,9 @@ if (!$task) {
 }
 
 $result = null;
-if ($task['status'] === 'verified') {
+$dailyCompleted = (int)($task['daily_completed'] ?? 0) === 1;
+$canShowVerification = $dailyCompleted && in_array($task['status'], ['completed', 'verified', 'failed'], true);
+if ($canShowVerification) {
     $stmt = $pdo->prepare('SELECT result, remarks, verified_at FROM verification_results WHERE task_id = ?');
     $stmt->execute([$task_id]);
     $result = $stmt->fetch();
@@ -54,17 +56,21 @@ require_once __DIR__ . '/../includes/header.php';
         <?php if ($task['notes']): ?>
             <tr><th>Notes</th><td><?= nl2br(htmlspecialchars($task['notes'])) ?></td></tr>
         <?php endif; ?>
-        <?php if ($result): ?>
+        <?php if ($canShowVerification && $task['status'] === 'failed' && !$result): ?>
+            <tr><th>Verification result</th><td><span class="badge badge-fraud">Failed (not completed)</span></td></tr>
+        <?php elseif ($result): ?>
             <tr><th>Verification result</th><td><span class="badge badge-<?= $result['result'] === 'verified_genuine' ? 'genuine' : 'fraud' ?>"><?= $result['result'] === 'verified_genuine' ? 'Verified Genuine' : 'Verified Fraud' ?></span></td></tr>
             <tr><th>Remarks</th><td><?= nl2br(htmlspecialchars($result['remarks'] ?? '—')) ?></td></tr>
             <tr><th>Verified at</th><td><?= htmlspecialchars($result['verified_at']) ?></td></tr>
+        <?php elseif (in_array($task['status'], ['completed', 'verified', 'failed'], true) && !$dailyCompleted): ?>
+            <tr><th>Verification result</th><td class="text-muted">Pending officer daily completion</td></tr>
         <?php endif; ?>
     </table>
 
     <?php if ($task['status'] === 'pending'): ?>
         <p style="margin-top:1rem;"><a href="assign-task.php?id=<?= $task_id ?>" class="btn btn-primary">Assign to officer</a></p>
     <?php endif; ?>
-    <p><a href="tasks.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">Back to tasks</a></p>
+    <p><a href="dashboard.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">Back to Dashboard</a></p>
 </div>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

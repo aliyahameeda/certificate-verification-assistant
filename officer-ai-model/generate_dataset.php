@@ -99,7 +99,7 @@ foreach ($officers as $officer) {
     foreach ($tasks as $row) {
 
         if ($row['status'] === 'assigned') $pending++;
-        if ($row['status'] === 'verified') $completed++;
+        if ($row['status'] === 'completed') $completed++;
 
         if (!empty($row['latitude']) && !empty($row['longitude'])) {
 

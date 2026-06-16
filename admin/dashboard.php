@@ -6,19 +6,18 @@ requireAdmin();
 
 $pageTitle = 'Admin Dashboard - ' . APP_NAME;
 
-// Stats
-$stmt = $pdo->query("SELECT COUNT(*) FROM tasks WHERE status = 'pending'");
-$pending = $stmt->fetchColumn();
-$stmt = $pdo->query("SELECT COUNT(*) FROM tasks WHERE status = 'assigned'");
-$assigned = $stmt->fetchColumn();
-$stmt = $pdo->query("SELECT COUNT(*) FROM tasks WHERE status IN ('in_progress','verified')");
-$inProgress = $stmt->fetchColumn();
-$stmt = $pdo->query("SELECT COUNT(*) FROM tasks WHERE status = 'verified'");
-$verified = $stmt->fetchColumn();
-$stmt = $pdo->query("SELECT COUNT(*) FROM institutions");
-$institutions = $stmt->fetchColumn();
+// Assigned: all tasks with an officer assignment (one row per task)
+$stmt = $pdo->query('SELECT COUNT(*) FROM task_assignments');
+$assigned = (int)$stmt->fetchColumn();
 
-// Recent tasks with institution and assignment
+// Completed: verification finished (per task, not gated by daily_completed)
+$stmt = $pdo->query("SELECT COUNT(*) FROM tasks WHERE status IN ('completed', 'verified')");
+$completed = (int)$stmt->fetchColumn();
+
+$stmt = $pdo->query('SELECT COUNT(*) FROM institutions');
+$institutions = (int)$stmt->fetchColumn();
+
+// Recent tasks (last 5 days by assignment date)
 $stmt = $pdo->query("
     SELECT t.id, t.certificate_ref, t.scheduled_date, t.status, t.created_at,
            i.name AS institution_name, i.address,
@@ -27,7 +26,8 @@ $stmt = $pdo->query("
     JOIN institutions i ON i.id = t.institution_id
     LEFT JOIN task_assignments ta ON ta.task_id = t.id
     LEFT JOIN users u ON u.id = ta.officer_id
-    ORDER BY t.created_at DESC
+    WHERE COALESCE(ta.assigned_at, t.created_at) >= DATE_SUB(NOW(), INTERVAL 5 DAY)
+    ORDER BY COALESCE(ta.assigned_at, t.created_at) DESC
     LIMIT 20
 ");
 $recentTasks = $stmt->fetchAll();
@@ -38,39 +38,31 @@ require_once __DIR__ . '/../includes/header.php';
 
 <div class="grid-3">
     <div class="stat-card">
-        <div class="value"><?= (int)$pending ?></div>
-        <div class="label">Pending</div>
-    </div>
-    <div class="stat-card">
-        <div class="value"><?= (int)$assigned ?></div>
+        <div class="value"><?= $assigned ?></div>
         <div class="label">Assigned</div>
     </div>
     <div class="stat-card">
-        <div class="value"><?= (int)$inProgress ?></div>
-        <div class="label">In Progress / Verified</div>
+        <div class="value"><?= $completed ?></div>
+        <div class="label">Completed</div>
     </div>
     <div class="stat-card">
-        <div class="value"><?= (int)$verified ?></div>
-        <div class="label">Completed (Verified)</div>
-    </div>
-    <div class="stat-card">
-        <div class="value"><?= (int)$institutions ?></div>
-        <div class="label">Institutions</div>
+        <div class="value"><?= $institutions ?></div>
+        <div class="label">Issuing Authority</div>
     </div>
 </div>
-
 <div class="card">
     <h2>Quick actions</h2>
     <div class="actions">
-        <a href="add-institution.php" class="btn btn-primary">Add Institution</a>
+        <a href="add-institution.php" class="btn btn-primary">Add Issuing Authority</a>
         <a href="add-task.php" class="btn btn-primary">Add Verification Task</a>
         <a href="institutions.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">View Institutions</a>
-        
+        <a href="reports.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">Reports</a>
     </div>
 </div>
 
 <div class="card">
     <h2>Recent verification tasks</h2>
+    <p class="text-muted" style="margin-top:0;">Showing tasks from the last 5 days.</p>
     <div class="table-wrap">
         <table>
             <thead>
@@ -85,7 +77,7 @@ require_once __DIR__ . '/../includes/header.php';
             </thead>
             <tbody>
                 <?php if (empty($recentTasks)): ?>
-                    <tr><td colspan="6" class="empty-state">No tasks yet. Add a task and assign to an officer.</td></tr>
+                    <tr><td colspan="6" class="empty-state">No tasks in the last 5 days. Add a task and assign to an officer.</td></tr>
                 <?php else: ?>
                     <?php foreach ($recentTasks as $t): ?>
                         <tr>

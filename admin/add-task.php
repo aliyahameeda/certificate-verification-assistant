@@ -60,7 +60,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $notes = trim($_POST['notes'] ?? '');
     if (empty($certificate_ref) || !$institution_id || empty($scheduled_date)) {
         $error = 'Certificate reference, institution and scheduled date are required.';
-    } elseif (!isset($_FILES['certificate_file'])) {
+    }
+    elseif ($scheduled_date < date('Y-m-d')) {
+        $error = 'Scheduled date cannot be in the past.';
+    }
+    elseif (!isset($_FILES['certificate_file'])) {
         $error = 'Please upload the certificate file.';
     } else {
         [$ok, $certificatePath, $uploadError] = storeCertificateUpload($_FILES['certificate_file']);
@@ -120,7 +124,9 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
         <div class="form-group">
             <label for="scheduled_date">Scheduled date *</label>
-            <input type="date" id="scheduled_date" name="scheduled_date" required value="<?= htmlspecialchars($_POST['scheduled_date'] ?? date('Y-m-d')) ?>">
+            <input type="date" id="scheduled_date" name="scheduled_date" required 
+       min="<?= date('Y-m-d') ?>"
+       value="<?= htmlspecialchars($_POST['scheduled_date'] ?? date('Y-m-d')) ?>">
         </div>
         <div class="form-group">
             <label for="notes">Notes</label>
@@ -164,6 +170,7 @@ require_once __DIR__ . '/../includes/header.php';
         })
         .then(response => response.json())
         .then(data => {
+            console.log(data);
             if (data.message) {
                 setNotice(data.message);
             }

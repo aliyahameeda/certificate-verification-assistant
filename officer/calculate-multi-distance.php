@@ -60,14 +60,17 @@ $baseLng = (float)$baseRow['base_longitude'];
 // Institutions for that date (assigned tasks)
 $stmt = $pdo->prepare("
     SELECT
-        t.id AS task_id,
-        i.name AS institution_name,
-        i.latitude AS inst_latitude,
-        i.longitude AS inst_longitude
+    MIN(t.id) AS task_id,
+    i.id AS institution_id,
+    i.name AS institution_name,
+    i.latitude AS inst_latitude,
+    i.longitude AS inst_longitude
     FROM task_assignments ta
     JOIN tasks t ON t.id = ta.task_id
     JOIN institutions i ON i.id = t.institution_id
-    WHERE ta.officer_id = ? AND t.scheduled_date = ?
+    WHERE ta.officer_id = ?
+AND t.scheduled_date = ?
+GROUP BY i.id
  
 ");
 $stmt->execute([$officer_id, $scheduled_date]);
@@ -165,12 +168,13 @@ $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
 if ($httpCode < 200 || $httpCode >= 300) {
-    jsonOut([
-        'ok' => false,
-        'message' => 'Routing API failed',
-        'http_code' => $httpCode,
-        'response' => $response
-    ], 500);
+
+    die(
+        'HTTP CODE: ' . $httpCode .
+        '<br><br>RAW RESPONSE:<br><pre>' .
+        htmlspecialchars($response) .
+        '</pre>'
+    );
 }
 
 $data = json_decode($response, true);

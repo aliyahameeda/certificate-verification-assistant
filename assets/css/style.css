@@ -486,7 +486,15 @@ tr:hover {
 
 /* Grid */
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
-.grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+.grid-3 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+}
+
+.grid-3 .stat-card {
+    width: 220px;
+}
 
 .stat-card {
     background: var(--card-bg);

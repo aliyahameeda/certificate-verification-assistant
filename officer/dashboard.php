@@ -18,11 +18,25 @@ $stmt = $pdo->prepare("
     FROM task_assignments ta
     JOIN tasks t ON t.id = ta.task_id
     JOIN institutions i ON i.id = t.institution_id
-    WHERE ta.officer_id = ?
+    WHERE ta.officer_id = ? AND t.scheduled_date >= CURDATE()
     ORDER BY t.scheduled_date ASC, t.id
 ");
 $stmt->execute([$officer_id]);
 $assignedTasks = $stmt->fetchAll();
+
+
+// Check missed (failed) tasks from past dates
+$stmtMissed = $pdo->prepare("
+    SELECT COUNT(*) as missed_count
+    FROM tasks t
+    JOIN task_assignments ta ON ta.task_id = t.id
+    WHERE ta.officer_id = ?
+    AND t.scheduled_date < CURDATE()
+    AND t.status = 'failed'
+");
+$stmtMissed->execute([$officer_id]);
+$missedData = $stmtMissed->fetch();
+
 
 // Group by scheduled_date (cards)
 $tasksByDate = [];
@@ -39,6 +53,15 @@ require_once __DIR__ . '/../includes/header.php';
 
 <h1 class="page-title">My assigned certificates</h1>
 
+
+<?php if (($missedData['missed_count'] ?? 0) > 0): ?>
+    <div class="alert alert-error">
+        ⚠️ You have <?= (int)$missedData['missed_count'] ?> missed tasks from previous days.
+        This has been reported to admin.
+    </div>
+<?php endif; ?>
+
+
 <?php if (($baseRow['base_latitude'] ?? null) === null || ($baseRow['base_longitude'] ?? null) === null): ?>
     <div class="alert alert-error">
         Please set your base location first to calculate distance & cost.
@@ -54,7 +77,7 @@ require_once __DIR__ . '/../includes/header.php';
     <div style="display:flex; gap:0.75rem; align-items:flex-end; flex-wrap:wrap; margin-top:0.75rem;">
         <div class="form-group" style="margin:0; min-width:220px;">
             <label for="route_date">Select date</label>
-            <input type="date" id="route_date" value="<?= htmlspecialchars(date('Y-m-d')) ?>">
+            <input type="date" id="route_date" value="<?= htmlspecialchars(date('Y-m-d')) ?>" min="<?= date('Y-m-d') ?>">
         </div>
         <button type="button" class="btn btn-primary" id="calcFullRouteBtn">Calculate Full Route</button>
     </div>
@@ -64,6 +87,7 @@ require_once __DIR__ . '/../includes/header.php';
         <div class="metric"><span class="label">Total Cost</span><span class="value" data-full-cost>—</span></div>
     </div>
     <div class="text-muted" style="margin-top:0.5rem;" data-full-msg></div>
+    <div id="fullRouteDetails" style="margin-top:0.75rem;"></div>
 </div>
 
 <?php if (!empty($tasksByDate)): ?>
@@ -78,7 +102,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <?php foreach ($tasks as $t): ?>
                     <?php
                         $status = $t['status'];
-                        $isDone = ($status === 'verified' || $status === 'completed');
+                        $isDone = in_array($status, ['verified', 'completed', 'failed'], true);
                         $statusLabel = ucfirst(str_replace('_', ' ', $status));
                         $statusTone = $isDone ? 'success' : 'warning';
                         $certUrl = $t['certificate_path'] ? (APP_URL . '/' . ltrim($t['certificate_path'], '/')) : '';
@@ -105,6 +129,9 @@ require_once __DIR__ . '/../includes/header.php';
                             <div class="metric"><span class="label">Petrol</span><span class="value" data-petrol>—</span></div>
                             <div class="metric"><span class="label">Cost</span><span class="value" data-cost>—</span></div>
                         </div>
+                         
+                        
+
 
                         <div class="task-actions">
                             <?php if ($certUrl): ?>
@@ -113,12 +140,12 @@ require_once __DIR__ . '/../includes/header.php';
                                 <button class="btn btn-sm btn-outline" type="button" disabled>View Certificate</button>
                             <?php endif; ?>
 
-                            <button class="calcBtn" data-task-id="<?= $t['id'] ?>">
-                                Calculate Distance & Cost
-                            </button>
+                
 
                             <?php if (!$isDone): ?>
                                 <a href="verify.php?id=<?= (int)$t['id'] ?>" class="btn btn-sm btn-primary">Mark result</a>
+                            <?php elseif ($status === 'failed'): ?>
+                                <span class="text-muted">Failed</span>
                             <?php else: ?>
                                 <span class="text-muted">Completed</span>
                             <?php endif; ?>
@@ -143,6 +170,15 @@ require_once __DIR__ . '/../includes/header.php';
     <script>
     document.getElementById('calcFullRouteBtn')?.addEventListener('click', function () {
         const date = document.getElementById('route_date')?.value;
+        document.querySelectorAll('[data-scheduled-date]')
+.forEach(card => {
+
+    if (card.dataset.scheduledDate === date) {
+        card.style.display = '';
+    } else {
+        card.style.display = 'none';
+    }
+});
         const distEl = document.querySelector('[data-full-distance]');
         const petrolEl = document.querySelector('[data-full-petrol]');
         const costEl = document.querySelector('[data-full-cost]');
@@ -152,117 +188,150 @@ require_once __DIR__ . '/../includes/header.php';
             alert('Select a date first');
             return;
         }
-
+// Check if any task cards exist for selected date
+const matchingSection = document.querySelector('[data-scheduled-date="' + date + '"]');
+if (!matchingSection) {
+    if (msgEl) msgEl.textContent = 'No tasks assigned for this date.';
+    return;
+}
         if (msgEl) msgEl.textContent = 'Calculating optimized round-trip route...';
 
         fetch('calculate-multi-distance.php?scheduled_date=' + encodeURIComponent(date))
             .then(res => res.json())
+           
+
             .then(data => {
                 if (data.ok) {
-                    if (distEl) distEl.textContent = data.distance_km + ' km';
-                    if (petrolEl) petrolEl.textContent = data.petrol + ' L';
-                    if (costEl) costEl.textContent = '₹' + data.cost;
-                    if (msgEl) msgEl.textContent = '';
-                } else {
-                    if (msgEl) msgEl.textContent = '';
-                    alert(data.message || 'Failed to calculate route');
-                    console.log(data);
-                }
-            })
-            .catch(err => {
-                if (msgEl) msgEl.textContent = '';
-                alert('Network error. Check console.');
-                console.error(err);
-            });
+    if (distEl) distEl.textContent = data.distance_km + ' km';
+    if (petrolEl) petrolEl.textContent = data.petrol + ' L';
+    if (costEl) costEl.textContent = '₹' + data.cost;
+    if (msgEl) msgEl.textContent = '';
+
+    
+   // ONLY SHOW SELECTED DATE CARD
+document.querySelectorAll('[data-scheduled-date]').forEach(section => {
+    if (section.dataset.scheduledDate === date) {
+        section.style.display = '';
+    } else {
+        section.style.display = 'none';
+    }
+});
+
+const selectedSection = document.querySelector(
+    '[data-scheduled-date="' + date + '"]'
+);
+
+if (!selectedSection) return;
+
+const cardsContainer = selectedSection.querySelector('.task-cards');
+
+const allCards = Array.from(
+    selectedSection.querySelectorAll('.task-card')
+);
+
+// RESET
+allCards.forEach(card => {
+    card.querySelector('[data-distance]').textContent = '—';
+    card.querySelector('[data-petrol]').textContent = '—';
+    card.querySelector('[data-cost]').textContent = '—';
+    card.querySelector('[data-leg-label]').textContent = '—';
+});
+
+// MAP TASK ID -> CARD
+const cardMap = {};
+
+allCards.forEach(card => {
+    cardMap[card.dataset.taskId] = card;
+});
+
+// REORDER CARDS USING OPTIMIZED ORDER
+data.route_order_task_ids.forEach(taskId => {
+    const card = cardMap[taskId];
+
+    if (card) {
+        cardsContainer.appendChild(card);
+    }
+});
+
+
+// APPLY SEGMENTS CORRECTLY
+data.route_order_task_ids.forEach((taskId, index) => {
+
+const card = cardMap[taskId];
+
+if (!card) return;
+
+// segment for this task
+// segment[0] = base -> first institution
+// segment[1] = first -> second
+// etc
+const seg = data.segments[index];
+
+if (!seg) return;
+
+card.querySelector('[data-distance]').textContent =
+    seg.distance_km + ' km';
+
+card.querySelector('[data-petrol]').textContent =
+    seg.petrol + ' L';
+
+card.querySelector('[data-cost]').textContent =
+    '₹' + seg.cost;
+
+card.querySelector('[data-leg-label]').textContent =
+    seg.from + ' → ' + seg.to;
+});
+
+// SHOW RETURN TO BASE
+const returnBox = selectedSection.querySelector('[data-return-leg]');
+
+if (returnBox && data.segments.length > 0) {
+
+    const lastSeg = data.segments[data.segments.length - 1];
+
+    returnBox.hidden = false;
+
+    returnBox.querySelector('[data-return-label]').textContent =
+        lastSeg.from + ' → ' + lastSeg.to;
+
+    returnBox.querySelector('[data-return-distance]').textContent =
+        lastSeg.distance_km + ' km';
+
+    returnBox.querySelector('[data-return-petrol]').textContent =
+        lastSeg.petrol + ' L';
+
+    returnBox.querySelector('[data-return-cost]').textContent =
+        '₹' + lastSeg.cost;
+}
+    
+
+} else {
+        if (msgEl) msgEl.textContent = '';
+
+        // clear UI if error
+        const detailsDiv = document.getElementById('fullRouteDetails');
+        if (detailsDiv) detailsDiv.innerHTML = '';
+
+        alert(data.message || 'Failed to calculate route');
+    }
+})
+.catch(err => {
+    if (msgEl) msgEl.textContent = '';
+
+    const detailsDiv = document.getElementById('fullRouteDetails');
+    if (detailsDiv) detailsDiv.innerHTML = '';
+
+    alert('Network error. Check console.');
+    console.error(err);
+});
     });
 
-    document.querySelectorAll('.calcBtn').forEach(button => {
-        button.addEventListener('click', function () {
-            const taskId = this.getAttribute('data-task-id');
-            const clickedCard = document.querySelector(`[data-task-id='${taskId}']`);
-            const dayCard = clickedCard?.closest('[data-scheduled-date]');
-            if (!dayCard) return;
-
-            const date = dayCard.getAttribute('data-scheduled-date');
-            const cardsWrap = dayCard.querySelector('.task-cards');
-            const returnLegBox = dayCard.querySelector('[data-return-leg]');
-
-            // single source of truth: ORS optimized route + segments from calculate-multi-distance.php
-            fetch('calculate-multi-distance.php?scheduled_date=' + encodeURIComponent(date))
-                .then(res => res.json())
-                .then(data => {
-                    if (!data?.ok) {
-                        alert(data?.message || 'Failed to calculate route');
-                        console.log(data);
-                        return;
-                    }
-
-                    const segments = Array.isArray(data.segments) ? data.segments : [];
-                    const orderTaskIds = Array.isArray(data.route_order_task_ids) ? data.route_order_task_ids : [];
-
-                    // Reorder task cards in UI according to optimized order (task_id is reliable even if names duplicate)
-                    if (cardsWrap && orderTaskIds.length) {
-                        const cardById = new Map(
-                            Array.from(cardsWrap.querySelectorAll('.task-card')).map(c => [String(c.getAttribute('data-task-id')), c])
-                        );
-                        for (const id of orderTaskIds) {
-                            const card = cardById.get(String(id));
-                            if (card) cardsWrap.appendChild(card);
-                        }
-                    }
-
-                    const orderedCards = cardsWrap ? Array.from(cardsWrap.querySelectorAll('.task-card')) : [];
-                    const perTaskSegments = segments.slice(0, orderedCards.length);
-                    const finalSegment = segments[orderedCards.length] || null;
-
-                    // Assign each segment to its corresponding task card
-                    for (let i = 0; i < orderedCards.length; i++) {
-                        const card = orderedCards[i];
-                        const seg = perTaskSegments[i] || null;
-                        const msgEl = card.querySelector('[data-msg]');
-
-                        if (!seg) {
-                            card.querySelector('[data-leg-label]').textContent = '—';
-                            card.querySelector('[data-distance]').textContent = '—';
-                            card.querySelector('[data-petrol]').textContent = '—';
-                            card.querySelector('[data-cost]').textContent = '—';
-                            if (msgEl) msgEl.textContent = 'Missing route segment data.';
-                            continue;
-                        }
-
-                        card.querySelector('[data-leg-label]').textContent = seg.from + ' → ' + seg.to;
-                        card.querySelector('[data-distance]').textContent = seg.distance_km + ' km';
-                        card.querySelector('[data-petrol]').textContent = seg.petrol + ' L';
-                        card.querySelector('[data-cost]').textContent = '₹' + seg.cost;
-                        if (msgEl) msgEl.textContent = '';
-                    }
-
-                    // Final leg: Last Institution -> Officer Base
-                    if (returnLegBox) {
-                        if (finalSegment) {
-                            returnLegBox.hidden = false;
-                            returnLegBox.querySelector('[data-return-label]').textContent = finalSegment.from + ' → ' + finalSegment.to;
-                            returnLegBox.querySelector('[data-return-distance]').textContent = finalSegment.distance_km + ' km';
-                            returnLegBox.querySelector('[data-return-petrol]').textContent = finalSegment.petrol + ' L';
-                            returnLegBox.querySelector('[data-return-cost]').textContent = '₹' + finalSegment.cost;
-                        } else {
-                            returnLegBox.hidden = true;
-                        }
-                    }
-                })
-                .catch(err => {
-                    alert('Network error. Check console.');
-                    console.error(err);
-                });
-        });
+    // DISABLED per-task calculation (replaced by full route logic)
+document.querySelectorAll('.calcBtn').forEach(button => {
+    button.addEventListener('click', function () {
+        alert('Please use "Calculate Full Route" for accurate distance calculation.');
     });
-    </script>
+});
+</script>
 <?php endif; ?>
-
-<?php if (empty($assignedTasks)): ?>
-<div class="card">
-    <p class="empty-state">You have no assigned verification tasks. Contact admin for assignments.</p>
-</div>
-<?php endif; ?>
-
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

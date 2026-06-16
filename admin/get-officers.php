@@ -115,7 +115,7 @@ function computeOfficerTaskMetrics(PDO $pdo, array $officer): array {
         if ($t['status'] === 'assigned') {
             $pending++;
         }
-        if ($t['status'] === 'verified') {
+        if ($t['status'] === 'completed') {
             $completed++;
         }
 
@@ -154,11 +154,15 @@ function buildEnhancedOfficersWithScores(PDO $pdo, array $officers): array {
 
     $payload = [];
     foreach ($officersData as $row) {
+        $total = $row['pending'] + $row['completed'];
+        $completion_rate = ($total > 0) ? ($row['completed'] / $total) : 0;
+        
         $payload[] = [
             'officer_id' => (int)$row['officer']['id'],
             'pending_tasks' => (int)$row['pending'],
             'completed_tasks' => (int)$row['completed'],
             'avg_distance' => (float)$row['avg_distance'],
+            'completion_rate' => (float)$completion_rate
         ];
     }
 
@@ -180,6 +184,7 @@ function buildEnhancedOfficersWithScores(PDO $pdo, array $officers): array {
         $officer = $row['officer'];
         $officer['ai_score'] = $haveScores && array_key_exists($oid, $scoreMap) ? $scoreMap[$oid] : 0.0;
         $officer['ai_recommended'] = 0;
+      
         $enhanced[] = $officer;
     }
 
