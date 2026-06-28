@@ -3,7 +3,15 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 
 if (isLoggedIn()) {
-    header('Location: ' . ($_SESSION['role'] === 'admin' ? APP_URL . '/admin/dashboard.php' : APP_URL . '/officer/dashboard.php'));
+   
+    $redirectUrl = match($_SESSION['role'] ?? '') {
+        'admin' => APP_URL . '/admin/dashboard.php',
+        'officer' => APP_URL . '/officer/dashboard.php',
+        'applicant' => APP_URL . '/applicant/dashboard.php',
+        default => APP_URL . '/index.php',
+    };
+    header('Location: ' . $redirectUrl);
+
     exit;
 }
 
@@ -23,7 +31,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['username'] = $user['username'];
             $_SESSION['full_name'] = $user['full_name'];
             $_SESSION['role'] = $user['role'];
-            header('Location: ' . ($user['role'] === 'admin' ? APP_URL . '/admin/dashboard.php' : APP_URL . '/officer/dashboard.php'));
+            $redirectUrl = match($user['role']) {
+                'admin' => APP_URL . '/admin/dashboard.php',
+                'officer' => APP_URL . '/officer/dashboard.php',
+                'applicant' => APP_URL . '/applicant/dashboard.php',
+                default => APP_URL . '/index.php',
+            };
+            header('Location: ' . $redirectUrl);
             exit;
         }
         $error = 'Invalid username or password.';

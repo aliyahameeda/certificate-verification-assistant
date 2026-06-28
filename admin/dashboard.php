@@ -17,6 +17,17 @@ $completed = (int)$stmt->fetchColumn();
 $stmt = $pdo->query('SELECT COUNT(*) FROM institutions');
 $institutions = (int)$stmt->fetchColumn();
 
+// New applicant submissions waiting for admin review
+$stmt = $pdo->query("
+    SELECT cs.id, cs.applicant_name, cs.certificate_ref, cs.submitted_at,
+           i.name AS institution_name, i.district
+    FROM certificate_submissions cs
+    JOIN institutions i ON i.id = cs.institution_id
+    WHERE cs.status = 'submitted'
+    ORDER BY cs.submitted_at DESC
+");
+$pendingSubmissions = $stmt->fetchAll();
+
 // Recent tasks (last 5 days by assignment date)
 $stmt = $pdo->query("
     SELECT t.id, t.certificate_ref, t.scheduled_date, t.status, t.created_at,
@@ -26,7 +37,7 @@ $stmt = $pdo->query("
     JOIN institutions i ON i.id = t.institution_id
     LEFT JOIN task_assignments ta ON ta.task_id = t.id
     LEFT JOIN users u ON u.id = ta.officer_id
-    WHERE COALESCE(ta.assigned_at, t.created_at) >= DATE_SUB(NOW(), INTERVAL 5 DAY)
+    WHERE COALESCE(ta.assigned_at, t.created_at) >= DATE_SUB(NOW(), INTERVAL 30 DAY)
     ORDER BY COALESCE(ta.assigned_at, t.created_at) DESC
     LIMIT 20
 ");
@@ -50,19 +61,53 @@ require_once __DIR__ . '/../includes/header.php';
         <div class="label">Issuing Authority</div>
     </div>
 </div>
+
+<?php if (!empty($pendingSubmissions)): ?>
+<div class="card" style="border-left: 4px solid #e67e22; margin-bottom:1.5rem;">
+    <h2 style="color:#e67e22;">⏳ Pending Applicant Submissions (<?= count($pendingSubmissions) ?>)</h2>
+    <p class="text-muted" style="margin-top:0;">These certificates were submitted by applicants and need your review.</p>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Applicant</th>
+                    <th>Certificate Ref</th>
+                    <th>Institution</th>
+                    <th>Submitted On</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($pendingSubmissions as $ps): ?>
+                <tr>
+                    <td><?= htmlspecialchars($ps['applicant_name']) ?></td>
+                    <td><?= htmlspecialchars($ps['certificate_ref']) ?></td>
+                    <td><?= htmlspecialchars($ps['institution_name']) ?>, <?= htmlspecialchars($ps['district']) ?></td>
+                    <td><?= date('d M Y, h:i A', strtotime($ps['submitted_at'])) ?></td>
+                    <td>
+                        <a href="review-submission.php?id=<?= (int)$ps['id'] ?>"
+                           class="btn btn-sm btn-primary">Review &amp; Assign</a>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<?php endif; ?>
+
 <div class="card">
     <h2>Quick actions</h2>
     <div class="actions">
-        <a href="add-institution.php" class="btn btn-primary">Add Issuing Authority</a>
-        <a href="add-task.php" class="btn btn-primary">Add Verification Task</a>
-        <a href="institutions.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">View Institutions</a>
-        <a href="reports.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">Reports</a>
-    </div>
+    <a href="add-institution.php" class="btn btn-primary">Add Issuing Authority</a>
+    <a href="institutions.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">View Institutions</a>
+    <a href="reports.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);">Reports</a>
+</div>
 </div>
 
 <div class="card">
     <h2>Recent verification tasks</h2>
-    <p class="text-muted" style="margin-top:0;">Showing tasks from the last 5 days.</p>
+    <p class="text-muted" style="margin-top:0;">Showing tasks from the last 30 days.</p>
     <div class="table-wrap">
         <table>
             <thead>

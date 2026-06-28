@@ -1,4 +1,5 @@
 /* Certificate Verification Site Visit Assistant - Styles */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 :root {
     /* Core palette – orange & white */
     --primary: #f97316;
@@ -24,14 +25,15 @@
 }
 
 body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
     margin: 0;
-    background: var(--bg);
+    background: #f8fafc;
     color: var(--text);
-    line-height: 1.5;
+    line-height: 1.6;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    -webkit-font-smoothing: antialiased;
 }
 
 
@@ -349,9 +351,11 @@ body {
 
 .form-group label {
     display: block;
-    margin-bottom: 0.35rem;
-    font-weight: 500;
-    font-size: 0.9rem;
+    margin-bottom: 0.45rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: #374151;
+    letter-spacing: 0.01em;
 }
 
 input[type="text"],
@@ -362,31 +366,38 @@ input[type="number"],
 select,
 textarea {
     width: 100%;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    padding: 0.65rem 1rem;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
     font-size: 0.95rem;
+    font-family: inherit;
+    background: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 input:focus, select:focus, textarea:focus {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(26, 95, 74, 0.15);
+    box-shadow: 0 0 0 3px rgba(249,115,22,0.12);
 }
+
 
 /* Cards & layout */
 .page-title {
-    margin: 0 0 1.5rem;
-    font-size: 1.5rem;
-    color: var(--primary);
+    margin: 0 0 1.75rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.5px;
 }
 
 .card {
     background: var(--card-bg);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow);
-    padding: 1.5rem 1.75rem;
-    margin-bottom: 1.75rem;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    padding: 2rem 2.25rem;
+    margin-bottom: 2rem;
+    border: 1px solid rgba(0,0,0,0.06);
 }
 
 /* Auth card (login / register) */
@@ -447,10 +458,12 @@ th, td {
 }
 
 th {
-    background: #f3f4f6;
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: var(--text);
+    background: #f8fafc;
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
 
 tr:hover {
@@ -503,9 +516,8 @@ tr:hover {
     box-shadow: var(--shadow);
 }
 
-.stat-card .value { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
-.stat-card .label { font-size: 0.85rem; color: var(--text-muted); }
-
+.stat-card .value { font-size: 2rem; font-weight: 800; color: var(--primary); letter-spacing: -1px; }
+.stat-card .label { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem; font-weight: 500; }
 /* Officer: day selector & map */
 .day-selector {
     margin-bottom: 1rem;

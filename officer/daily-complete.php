@@ -32,6 +32,9 @@ $stmt->execute([$officer_id]);
 $tasks = $stmt->fetchAll();
 
 if (empty($tasks)) {
+    require_once __DIR__ . '/RetrainingManager.php';
+    $manager = new RetrainingManager($pdo, __DIR__ . '/../officer-ai-model/last_retrain.json');
+    $manager->checkAndRetrain();
     jsonOut(['ok' => false, 'message' => 'No pending daily tasks for today (already completed or none assigned).']);
 }
 
@@ -71,6 +74,11 @@ try {
     $completeStmt->execute([$officer_id]);
 
     $pdo->commit();
+    // Check if model retraining needed
+    require_once __DIR__ . '/RetrainingManager.php';
+    $manager = new RetrainingManager($pdo, __DIR__ . '/../officer-ai-model/last_retrain.json');
+$result = $manager->checkAndRetrain();
+file_put_contents(__DIR__ . '/../officer-ai-model/debug_log.txt', json_encode($result) . "\n", FILE_APPEND);
     jsonOut([
         'ok' => true,
         'message' => $allMarked

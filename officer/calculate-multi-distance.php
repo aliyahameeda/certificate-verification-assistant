@@ -168,13 +168,10 @@ $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
 if ($httpCode < 200 || $httpCode >= 300) {
-
-    die(
-        'HTTP CODE: ' . $httpCode .
-        '<br><br>RAW RESPONSE:<br><pre>' .
-        htmlspecialchars($response) .
-        '</pre>'
-    );
+    if ($httpCode === 429) {
+        jsonOut(['ok' => false, 'message' => 'Route calculation limit reached. Please try again in a minute.'], 429);
+    }
+    jsonOut(['ok' => false, 'message' => 'Routing API error (HTTP ' . $httpCode . '). Please try again.'], 500);
 }
 
 $data = json_decode($response, true);

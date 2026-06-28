@@ -17,7 +17,14 @@ $current = currentUser();
         <div class="header-inner">
             <?php
                 $isAdmin = ($current['role'] === 'admin');
-                $dashboardUrl = $isAdmin ? APP_URL . '/admin/dashboard.php' : APP_URL . '/officer/dashboard.php';
+                $isOfficer = ($current['role'] === 'officer');
+                $isApplicant = ($current['role'] === 'applicant');
+                $dashboardUrl = match($current['role']) {
+                    'admin' => APP_URL . '/admin/dashboard.php',
+                    'officer' => APP_URL . '/officer/dashboard.php',
+                    'applicant' => APP_URL . '/applicant/dashboard.php',
+                    default => APP_URL . '/index.php',
+                };
             ?>
             <a href="<?= $dashboardUrl ?>" class="brand">
                 <span class="brand-logo">
@@ -34,18 +41,20 @@ $current = currentUser();
                     ☰
                 </button>
                 <ul class="nav-links">
-                    <?php if ($isAdmin): ?>
-                        <li><a href="<?= APP_URL ?>/admin/dashboard.php">Dashboard</a></li>
-                        <li><a href="<?= APP_URL ?>/admin/institutions.php">Issuing Authority</a></li>
-                        
-                       
-                        <?php else: ?>
-
-<?php if ($currentPage != 'index.php' && $currentPage != 'register.php'): ?>
-    <li><a href="<?= APP_URL ?>/officer/dashboard.php">Dashboard</a></li>
-    <li><a href="<?= APP_URL ?>/officer/set-base-location.php">Set Base Location</a></li>
-<?php endif; ?>
-
+                <?php if ($isAdmin): ?>
+    <li><a href="<?= APP_URL ?>/admin/dashboard.php">Dashboard</a></li>
+    <li><a href="<?= APP_URL ?>/admin/institutions.php">Issuing Authorities</a></li>
+    <li><a href="<?= APP_URL ?>/admin/all-submissions.php">All Submissions</a></li>
+<?php elseif ($isOfficer): ?>
+    <?php if ($currentPage != 'index.php' && $currentPage != 'register.php'): ?>
+        <li><a href="<?= APP_URL ?>/officer/dashboard.php">Dashboard</a></li>
+        <li><a href="<?= APP_URL ?>/officer/set-base-location.php">Set Base Location</a></li>
+    <?php endif; ?>
+<?php elseif ($isApplicant): ?>
+    <?php if ($currentPage != 'index.php' && $currentPage != 'register.php'): ?>
+        <li><a href="<?= APP_URL ?>/applicant/dashboard.php">Dashboard</a></li>
+        <li><a href="<?= APP_URL ?>/applicant/submit-certificate.php">Submit Certificate</a></li>
+    <?php endif; ?>
 <?php endif; ?>
 <?php if (empty($hideHomeLink)): ?>
     <li><a href="home.php">Home</a></li>

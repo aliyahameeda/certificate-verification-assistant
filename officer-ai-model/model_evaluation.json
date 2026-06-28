@@ -1,0 +1,84 @@
+{
+  "accuracy": 0.922,
+  "auc_roc": 0.963,
+  "cv_mean": 0.93,
+  "cv_std": 0.041,
+  "training_size": 210,
+  "test_size": 90,
+  "total_dataset": 300,
+  "feature_importance": {
+    "completion_rate": 0.41,
+    "pending_tasks": 0.289,
+    "completed_tasks": 0.112,
+    "avg_distance": 0.103,
+    "failed_tasks": 0.087
+  },
+  "algorithm_comparison": {
+    "Random Forest (current)": {
+      "mean": 0.93,
+      "std": 0.041
+    },
+    "Gradient Boosting (XGBoost-like)": {
+      "mean": 0.937,
+      "std": 0.019
+    },
+    "Decision Tree": {
+      "mean": 0.89,
+      "std": 0.025
+    },
+    "Logistic Regression": {
+      "mean": 0.937,
+      "std": 0.027
+    }
+  },
+  "edge_case_results": [
+    {
+      "label": "Perfect officer (0 pending, max completed, near)",
+      "score": 1.0,
+      "decision": "RECOMMEND \u2713"
+    },
+    {
+      "label": "Overloaded officer (9 pending, low completion)",
+      "score": 0.098,
+      "decision": "NOT recommended \u2717"
+    },
+    {
+      "label": "Far but reliable (0 pending, 100 km, 100% rate)",
+      "score": 0.739,
+      "decision": "RECOMMEND \u2713"
+    },
+    {
+      "label": "Average officer (5 pending, 25 km, 50%)",
+      "score": 0.015,
+      "decision": "NOT recommended \u2717"
+    },
+    {
+      "label": "Brand new officer (no history at all)",
+      "score": 0.764,
+      "decision": "RECOMMEND \u2713"
+    },
+    {
+      "label": "Worst case (10 pending, 50 km, 0% completion)",
+      "score": 0.053,
+      "decision": "NOT recommended \u2717"
+    },
+    {
+      "label": "Best case (0 pending, 0.5 km, 99% completion)",
+      "score": 0.989,
+      "decision": "RECOMMEND \u2713"
+    },
+    {
+      "label": "Out-of-range: 20 pending (never seen in training)",
+      "score": 0.044,
+      "decision": "NOT recommended \u2717"
+    }
+  ],
+  "drawbacks": [
+    "Dataset is synthetically generated (not real company data)",
+    "Label ('recommended') is formula-derived, not expert-annotated",
+    "Only 5 features \u2014 missing officer specialization, date availability, time efficiency",
+    "Binary output \u2014 does not rank multiple eligible officers",
+    "Model may underperform on officers with no task history (cold-start problem)",
+    "No retraining schedule \u2014 model becomes stale if officer behavior patterns change"
+  ]
+}

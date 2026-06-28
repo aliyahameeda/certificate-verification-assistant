@@ -191,7 +191,8 @@ require_once __DIR__ . '/../includes/header.php';
 // Check if any task cards exist for selected date
 const matchingSection = document.querySelector('[data-scheduled-date="' + date + '"]');
 if (!matchingSection) {
-    if (msgEl) msgEl.textContent = 'No tasks assigned for this date.';
+    if (msgEl) msgEl.textContent = '';
+    alert('No tasks assigned for this date.');
     return;
 }
         if (msgEl) msgEl.textContent = 'Calculating optimized round-trip route...';
@@ -332,6 +333,51 @@ document.querySelectorAll('.calcBtn').forEach(button => {
         alert('Please use "Calculate Full Route" for accurate distance calculation.');
     });
 });
-</script>
 <?php endif; ?>
+</script>
+
+<!-- End Day Button -->
+<div class="card" style="margin-top:1.5rem; border-left: 4px solid #e67e22;">
+    <h2 style="margin-top:0;">End My Day</h2>
+    <p class="text-muted">Click this when you are done with all your visits for today. Any tasks you did not mark will be recorded as failed.</p>
+    <button type="button" class="btn btn-primary" id="endDayBtn" style="background:#e67e22; border-color:#e67e22;">End Day</button>
+    <div id="endDayMsg" style="margin-top:0.75rem;"></div>
+</div>
+
+<script>
+document.getElementById('endDayBtn')?.addEventListener('click', function () {
+    if (!confirm('Are you sure you want to end your day? Any unverified tasks for today will be marked as failed.')) {
+        return;
+    }
+
+    const btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Processing...';
+
+    fetch('daily-complete.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+    })
+    .then(res => res.json())
+    .then(data => {
+        const msgEl = document.getElementById('endDayMsg');
+        if (data.ok) {
+            msgEl.innerHTML = '<div class="alert" style="background:#d4edda; color:#155724; border:1px solid #c3e6cb; padding:0.75rem; border-radius:4px;">✅ ' + data.message + '</div>';
+            btn.textContent = 'Day Ended';
+        } else {
+            msgEl.innerHTML = '<div class="alert alert-error">⚠️ ' + (data.message || 'Something went wrong.') + '</div>';
+            btn.disabled = false;
+            btn.textContent = 'End Day';
+        }
+    })
+    .catch(err => {
+        document.getElementById('endDayMsg').innerHTML = '<div class="alert alert-error">⚠️ Network error. Please try again.</div>';
+        btn.disabled = false;
+        btn.textContent = 'End Day';
+        console.error(err);
+    });
+});
+</script>
+
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

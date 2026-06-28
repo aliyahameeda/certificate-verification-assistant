@@ -38,7 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Please select an officer.';
     } else {
         $pdo->prepare('INSERT INTO task_assignments (task_id, officer_id) VALUES (?, ?)')->execute([$task_id, $officer_id]);
-        $pdo->prepare("UPDATE tasks SET status = 'assigned' WHERE id = ?")->execute([$task_id]);
+        $pdo->prepare("
+        UPDATE tasks 
+        SET status = 'assigned', officer_id = ? 
+        WHERE id = ?
+    ")->execute([$officer_id, $task_id]);
         header('Location: task-detail.php?id=' . $task_id . '&assigned=1');
         exit;
     }

@@ -4,6 +4,10 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 requireAdmin();
 
+// Tasks are now created from applicant submissions only
+header('Location: dashboard.php?info=Tasks are created from applicant submissions.');
+exit;
+
 $pageTitle = 'Add Verification Task - ' . APP_NAME;
 $error = '';
 $success = '';

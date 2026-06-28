@@ -37,3 +37,10 @@ function currentUser() {
         'role' => $_SESSION['role'] ?? null,
     ];
 }
+function requireApplicant() {
+    requireLogin();
+    if ($_SESSION['role'] !== 'applicant') {
+        header('Location: ' . APP_URL . '/index.php');
+        exit;
+    }
+}

@@ -41,6 +41,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->prepare('INSERT INTO verification_results (task_id, officer_id, result, remarks) VALUES (?, ?, ?, ?)')->execute([$task_id, $officer_id, $result, $remarks ?: null]);
             $pdo->prepare("UPDATE tasks SET status = 'completed' WHERE id = ?")->execute([$task_id]);
+            
+            // Update applicant submission status so applicant can see result
+            $submissionStatus = ($result === 'verified_genuine') ? 'verified_genuine' : 'verified_fraud';
+            $pdo->prepare("
+                UPDATE certificate_submissions 
+                SET status = ?, fraud_reason = ?
+                WHERE task_id = ?
+            ")->execute([$submissionStatus, $result === 'verified_fraud' ? $remarks : null, $task_id]);
+            
             $pdo->commit();
             header('Location: dashboard.php?verified=1');
             exit;
@@ -75,11 +84,36 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
         </div>
         <div class="form-group">
-            <label for="remarks">Remarks</label>
-            <textarea id="remarks" name="remarks" rows="3" placeholder="Optional notes..."><?= htmlspecialchars($_POST['remarks'] ?? '') ?></textarea>
+           
+        <label for="remarks" id="remarks-label">Remarks</label>
+<textarea id="remarks" name="remarks" rows="3" 
+    placeholder="Optional notes..."><?= htmlspecialchars($_POST['remarks'] ?? '') ?></textarea>
+<small id="remarks-hint" class="text-muted" style="display:none; color:#c0392b;">
+    ⚠️ This reason will be shown to the applicant. Please explain clearly why it is fraud.
+</small>
+
         </div>
         <button type="submit" class="btn btn-primary">Save result</button>
         <a href="dashboard.php" class="btn btn-outline" style="color:var(--primary);border-color:var(--primary);margin-left:0.5rem;">Cancel</a>
+    
+        <script>
+document.querySelectorAll('input[name="result"]').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+        const hint = document.getElementById('remarks-hint');
+        const label = document.getElementById('remarks-label');
+        if (this.value === 'verified_fraud') {
+            hint.style.display = 'block';
+            label.textContent = 'Reason for fraud *';
+            document.getElementById('remarks').required = true;
+        } else {
+            hint.style.display = 'none';
+            label.textContent = 'Remarks';
+            document.getElementById('remarks').required = false;
+        }
+    });
+});
+</script>
+
     </form>
 </div>
 

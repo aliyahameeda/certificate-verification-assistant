@@ -38,16 +38,16 @@ def main() -> None:
 
     df = pd.DataFrame(input_data)
 
-    required = {"officer_id", "pending_tasks", "completed_tasks", "avg_distance"}
+    required = {"officer_id", "pending_tasks", "completed_tasks", "failed_tasks", "avg_distance"}
     if not required.issubset(set(df.columns)):
         print("[]")
         sys.exit(0)
 
     df["completion_rate"] = df["completed_tasks"] / (
-        df["pending_tasks"] + df["completed_tasks"] + 1e-6
+        df["pending_tasks"] + df["completed_tasks"] + df["failed_tasks"] + 1e-6
     )
 
-    X = df[["pending_tasks", "avg_distance", "completion_rate"]]
+    X = df[["pending_tasks", "completed_tasks", "failed_tasks", "avg_distance", "completion_rate"]]
 
     try:
         probs = model.predict_proba(X)[:, 1]

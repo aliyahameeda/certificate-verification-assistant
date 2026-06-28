@@ -2,7 +2,6 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/database.php';
 
-// Fetch admin contact (username stores email)
 $admin = null;
 try {
     $stmt = $pdo->query("SELECT id, full_name, username FROM users WHERE role = 'admin' LIMIT 1");
@@ -25,298 +24,162 @@ function e(string $v): string {
     <style>
         html { scroll-behavior: smooth; }
 
-        .reveal {
-            opacity: 0;
-            transform: translateY(12px);
-            transition: opacity 500ms ease, transform 500ms ease;
-            will-change: opacity, transform;
-        }
-        .reveal.is-visible {
-            opacity: 1;
-            transform: translateY(0);
-        }
+        .reveal { opacity:0; transform:translateY(14px); transition:opacity 500ms ease,transform 500ms ease; }
+        .reveal.is-visible { opacity:1; transform:translateY(0); }
 
+        /* HERO */
         .hero-band {
             margin: -1.5rem -1.5rem 0;
-            padding: 3.25rem 1.5rem 2.25rem;
-            background:
-                radial-gradient(1200px 300px at 30% 10%, rgba(249,115,22,0.16), rgba(249,115,22,0) 55%),
-                linear-gradient(180deg, rgba(255,255,255,0.7), rgba(245,245,245,1));
-            border-bottom: 1px solid rgba(229, 231, 235, 0.9);
+            padding: 4.5rem 2rem 3.5rem;
+            background: linear-gradient(135deg, #fff7ed 0%, #ffffff 55%, #f0fdf4 100%);
+            border-bottom: 1px solid #f1f5f9;
         }
-
-        .hero {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        .hero-grid {
-            display: grid;
-            grid-template-columns: 1.1fr 0.9fr;
-            gap: 2rem;
-            align-items: center;
-        }
+        .hero { max-width: 1200px; margin: 0 auto; }
+        .hero-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 3.5rem; align-items: center; }
         .hero-kicker {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--primary-dark);
-            background: rgba(249, 115, 22, 0.10);
-            border: 1px solid rgba(249, 115, 22, 0.18);
-            padding: 0.35rem 0.7rem;
-            border-radius: 999px;
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em;
+            text-transform: uppercase; color: #c2410c;
+            background: #fff7ed; border: 1px solid #fed7aa;
+            padding: 0.3rem 0.85rem; border-radius: 999px; margin-bottom: 1.25rem;
         }
         .hero h1 {
-            margin: 0.9rem 0 0.8rem;
-            font-size: clamp(2rem, 3.6vw, 3rem);
-            line-height: 1.12;
-            letter-spacing: -0.4px;
+            margin: 0 0 1rem;
+            font-size: clamp(2.2rem, 4vw, 3.1rem);
+            font-weight: 900; line-height: 1.1; letter-spacing: -1px; color: #0f172a;
         }
-        .hero p {
-            margin: 0 0 1.4rem;
-            color: var(--text-muted);
-            font-size: 1.05rem;
-            max-width: 60ch;
+        .hero h1 span { color: var(--primary); }
+        .hero p { margin: 0 0 2rem; color: #64748b; font-size: 1.05rem; line-height: 1.7; max-width: 44ch; }
+        .hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+        /* Hero card */
+        .hero-card {
+            background: #fff; border-radius: 20px; padding: 1.75rem;
+            box-shadow: 0 24px 56px rgba(15,23,42,0.10); border: 1px solid #f1f5f9;
+            position: relative;
         }
-        .hero-actions {
-            display: flex;
-            gap: 0.75rem;
-            flex-wrap: wrap;
-            align-items: center;
+        .hero-card-ai {
+            position: absolute; top: -14px; right: 18px;
+            background: #0f172a; color: #fff; font-size: 0.78rem; font-weight: 600;
+            padding: 0.35rem 0.85rem; border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(15,23,42,0.2);
         }
-        .hero-figure {
-            border-radius: 18px;
-            overflow: hidden;
-            border: 1px solid rgba(229, 231, 235, 0.95);
-            box-shadow: var(--shadow);
-            background: linear-gradient(135deg, rgba(249,115,22,0.10), rgba(255,255,255,1));
+        .hero-card-ai span { color: #4ade80; }
+        .hero-card-head {
+            display: flex; align-items: center; gap: 0.65rem;
+            padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid #f1f5f9;
         }
-        .hero-figure img {
-            width: 100%;
-            height: 340px;
-            object-fit: cover;
-            display: block;
-            filter: saturate(1.05);
+        .hero-card-icon {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: #fff7ed; display: flex; align-items: center;
+            justify-content: center; font-size: 1.1rem;
         }
-        .hero-figure-caption {
-            padding: 0.8rem 1rem;
-            background: #fff;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-            border-top: 1px solid rgba(229, 231, 235, 0.95);
+        .hero-card-ttl { font-weight: 700; font-size: 0.9rem; color: #0f172a; }
+        .hero-card-sub { font-size: 0.78rem; color: #94a3b8; }
+        .hero-items { display: flex; flex-direction: column; gap: 0.6rem; }
+        .hero-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.65rem 0.85rem; border-radius: 10px; background: #f8fafc;
+            font-size: 0.85rem; font-weight: 500; color: #334155;
+        }
+        .hero-item-left { display: flex; align-items: center; gap: 0.55rem; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .dot-g { background: #22c55e; }
+        .dot-o { background: #f97316; }
+        .dot-b { background: #3b82f6; }
+        .hbadge { font-size: 0.72rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 999px; }
+        .hb-green { background: #dcfce7; color: #16a34a; }
+        .hb-orange { background: #fff7ed; color: #c2410c; }
+        .hb-blue { background: #eff6ff; color: #2563eb; }
+        .hero-ai-note {
+            margin-top: 1rem; padding: 0.7rem 0.9rem;
+            background: linear-gradient(135deg, #fff7ed, #fef3c7);
+            border: 1px solid #fed7aa; border-radius: 10px;
+            font-size: 0.82rem; color: #92400e; font-weight: 500;
         }
 
-        .section {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 1.25rem 1.5rem 2.5rem;
+        /* STATS */
+        .stats-band { background: #0f172a; padding: 3rem 2rem; margin: 0 -1.5rem; }
+        .stats-inner {
+            max-width: 1200px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(3,1fr); gap: 2rem; text-align: center;
         }
-        .section-title {
-            margin: 0 0 0.25rem;
-            font-size: 1.6rem;
-            letter-spacing: -0.2px;
-        }
-        .section-sub {
-            margin: 0 0 1.25rem;
-            color: var(--text-muted);
-        }
+        .stat-num { font-size: 2.4rem; font-weight: 900; color: #f97316; letter-spacing: -1px; }
+        .stat-lbl { font-size: 0.875rem; color: #94a3b8; margin-top: 0.2rem; font-weight: 500; }
 
-        .section.centered {
-            text-align: center;
+        /* SECTIONS */
+        .section { max-width: 1200px; margin: 0 auto; padding: 3.5rem 1.5rem; }
+        .eyebrow {
+            font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em;
+            text-transform: uppercase; color: var(--primary); margin-bottom: 0.5rem;
         }
-        .section.centered .section-sub {
-            margin-left: auto;
-            margin-right: auto;
-            max-width: 70ch;
-        }
+        .sec-title { margin: 0 0 0.5rem; font-size: clamp(1.5rem,3vw,2rem); font-weight: 800; letter-spacing: -0.5px; color: #0f172a; }
+        .sec-sub { margin: 0 0 2.25rem; color: #64748b; font-size: 0.975rem; max-width: 48ch; line-height: 1.7; }
 
-        .about-list {
-            margin: 0.9rem 0 0;
-            padding-left: 1.1rem;
-            color: var(--text);
-        }
-        .about-list li { margin: 0.35rem 0; }
-
-        .feature-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1.25rem;
-            align-items: center;
-        }
-        .feature-card {
-            background: #fff;
-            border: 1px solid rgba(229, 231, 235, 0.95);
-            border-radius: 16px;
-            box-shadow: var(--shadow);
-            padding: 1.2rem 1.1rem;
-        }
-        .feature-media {
-            border-radius: 16px;
-            overflow: hidden;
-            border: 1px solid rgba(229, 231, 235, 0.95);
-            box-shadow: var(--shadow);
-        }
-        .feature-media img {
-            width: 100%;
-            height: 320px;
-            object-fit: cover;
-            display: block;
-        }
-
-        .about-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1.25rem;
-            align-items: center;
-        }
-        .about-media {
-            border-radius: 16px;
-            overflow: hidden;
-            border: 1px solid rgba(229, 231, 235, 0.95);
-            box-shadow: var(--shadow);
-        }
-        .about-media img {
-            width: 100%;
-            height: 320px;
-            object-fit: cover;
-            display: block;
-        }
-        .about-points {
-            margin: 1rem 0 0;
-            padding: 0;
-            list-style: none;
-            display: grid;
-            gap: 0.65rem;
-        }
-        .about-points li {
-            background: rgba(249, 115, 22, 0.06);
-            border: 1px solid rgba(249, 115, 22, 0.12);
-            border-radius: 12px;
-            padding: 0.75rem 0.9rem;
-            color: var(--text);
-        }
-
-        .how-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 1rem;
-        }
+        /* HOW IT WORKS */
+        .how-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1.25rem; }
         .how-card {
-            background: #fff;
-            border: 1px solid rgba(229, 231, 235, 0.95);
-            border-radius: 16px;
-            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.04);
-            padding: 1rem;
-            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+            background: #fff; border: 1.5px solid #f1f5f9; border-radius: 16px; padding: 1.5rem 1.25rem;
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
         }
-        .how-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
-            border-color: rgba(249, 115, 22, 0.22);
+        .how-card:hover { border-color: #fed7aa; box-shadow: 0 12px 32px rgba(249,115,22,0.08); transform: translateY(-3px); }
+        .how-num {
+            width: 30px; height: 30px; border-radius: 8px;
+            background: #fff7ed; color: #f97316; font-weight: 800; font-size: 0.78rem;
+            display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.85rem;
         }
-        .how-icon {
-            width: 42px;
-            height: 42px;
-            border-radius: 12px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(249, 115, 22, 0.12);
-            border: 1px solid rgba(249, 115, 22, 0.22);
-            color: var(--primary-dark);
-            font-weight: 900;
-            margin-bottom: 0.6rem;
-        }
-        .how-card h3 {
-            margin: 0 0 0.35rem;
-            font-size: 1rem;
-        }
-        .how-card p {
-            margin: 0;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
+        .how-ico { font-size: 1.4rem; margin-bottom: 0.5rem; display: block; }
+        .how-card h3 { margin: 0 0 0.3rem; font-size: 0.92rem; font-weight: 700; color: #0f172a; }
+        .how-card p { margin: 0; color: #64748b; font-size: 0.85rem; line-height: 1.6; }
 
-        .vm-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
+        /* FEATURES */
+        .feat-bg { background: #f8fafc; margin: 0 -1.5rem; padding: 3.5rem 2rem; }
+        .feat-inner { max-width: 1200px; margin: 0 auto; }
+        .feat-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 1rem; }
+        .feat-card {
+            background: #fff; border-radius: 16px; padding: 1.75rem;
+            border: 1.5px solid #f1f5f9; transition: border-color 0.2s, box-shadow 0.2s;
         }
-        .vm-card {
-            background: #fff;
-            border: 1px solid rgba(229, 231, 235, 0.95);
-            border-radius: 16px;
-            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.04);
-            padding: 1.2rem 1.1rem;
-        }
-        .vm-card .tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            font-weight: 800;
-            color: var(--primary-dark);
-            background: rgba(249, 115, 22, 0.10);
-            border: 1px solid rgba(249, 115, 22, 0.18);
-            padding: 0.35rem 0.65rem;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            margin-bottom: 0.65rem;
-        }
-        .vm-card p {
-            margin: 0;
-            color: var(--text);
-            font-size: 1.02rem;
-        }
+        .feat-card:hover { border-color: #fed7aa; box-shadow: 0 8px 24px rgba(249,115,22,0.06); }
+        .feat-ico { font-size: 1.6rem; margin-bottom: 0.65rem; display: block; }
+        .feat-ttl { font-weight: 700; font-size: 0.92rem; color: #0f172a; margin-bottom: 0.3rem; }
+        .feat-dsc { font-size: 0.85rem; color: #64748b; line-height: 1.6; }
 
-        .contact-grid {
-            display: grid;
-            grid-template-columns: 1.2fr 0.8fr;
-            gap: 1rem;
-            align-items: start;
+        /* CTA */
+        .cta-band {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+            margin: 0 -1.5rem; padding: 4rem 2rem; text-align: center;
         }
-        .contact-card {
-            background: #fff;
-            border: 1px solid rgba(229, 231, 235, 0.95);
-            border-radius: 16px;
-            box-shadow: var(--shadow);
-            padding: 1.1rem;
-        }
-        .contact-row {
-            display: grid;
-            grid-template-columns: 120px 1fr;
-            gap: 0.65rem;
-            padding: 0.55rem 0;
-            border-bottom: 1px dashed rgba(229, 231, 235, 0.95);
-        }
-        .contact-row:last-child { border-bottom: none; }
-        .contact-label { color: var(--text-muted); font-weight: 700; }
-        .contact-value { color: var(--text); font-weight: 700; }
-        .muted { color: var(--text-muted); }
+        .cta-band h2 { font-size: clamp(1.6rem,3vw,2.2rem); font-weight: 900; color: #fff; margin: 0 0 0.75rem; letter-spacing: -0.5px; }
+        .cta-band p { color: rgba(255,255,255,0.85); margin: 0 0 2rem; font-size: 1rem; }
+        .cta-btns { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+        .btn-white { background: #fff; color: #f97316; padding: 0.8rem 1.75rem; border-radius: 10px; font-weight: 700; font-size: 0.92rem; text-decoration: none; transition: transform 0.15s; }
+        .btn-white:hover { transform: translateY(-1px); }
+        .btn-ghost { background: transparent; color: #fff; padding: 0.8rem 1.75rem; border-radius: 10px; font-weight: 600; font-size: 0.92rem; text-decoration: none; border: 2px solid rgba(255,255,255,0.5); transition: border-color 0.15s, transform 0.15s; }
+        .btn-ghost:hover { border-color: #fff; transform: translateY(-1px); }
 
-        .public-footer {
-            border-top: 1px solid rgba(229, 231, 235, 0.95);
-            padding: 1.25rem 1.5rem;
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
+        /* CONTACT */
+        .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+        .contact-card { background: #fff; border: 1.5px solid #f1f5f9; border-radius: 16px; padding: 1.75rem; }
+        .contact-row { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid #f1f5f9; font-size: 0.88rem; }
+        .contact-row:last-child { border: none; }
+        .c-label { color: #94a3b8; font-weight: 500; }
+        .c-value { color: #0f172a; font-weight: 600; }
 
         @media (max-width: 920px) {
             .hero-grid { grid-template-columns: 1fr; }
-            .hero-figure img { height: 280px; }
-            .about-grid { grid-template-columns: 1fr; }
-            .how-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .hero-card { display: none; }
+            .how-grid { grid-template-columns: repeat(2,1fr); }
+            .feat-grid { grid-template-columns: 1fr; }
+            .stats-inner { grid-template-columns: 1fr; gap: 1.5rem; }
             .contact-grid { grid-template-columns: 1fr; }
-            .feature-grid { grid-template-columns: 1fr; }
-            .feature-media img { height: 280px; }
         }
         @media (max-width: 520px) {
             .how-grid { grid-template-columns: 1fr; }
-            .hero-band { padding: 2.5rem 1rem 1.5rem; margin-left: -1.5rem; margin-right: -1.5rem; }
-            .section { padding: 1rem 1rem 2rem; }
+            .hero-band { padding: 2.5rem 1rem 2rem; }
+            .section { padding: 2.5rem 1rem; }
         }
-</style>
+    </style>
 </head>
 <body>
     <header class="main-header">
@@ -330,11 +193,8 @@ function e(string $v): string {
                     <span class="brand-title-sub">Public</span>
                 </span>
             </a>
-
             <nav class="main-nav" aria-label="Main navigation">
-                <button class="nav-toggle" type="button" aria-label="Toggle navigation">
-                    ☰
-                </button>
+                <button class="nav-toggle" type="button" aria-label="Toggle navigation">☰</button>
                 <ul class="nav-links">
                     <li><a href="<?= e(APP_URL) ?>/home.php">Home</a></li>
                     <li><a href="<?= e(APP_URL) ?>/index.php">Login</a></li>
@@ -343,160 +203,183 @@ function e(string $v): string {
             </nav>
         </div>
     </header>
+
     <main class="main-content">
-    <section class="hero-band" aria-label="Hero">
-        <div class="hero">
-            <div class="hero-grid">
-                <div class="reveal">
-                    <div class="hero-kicker">Plan smarter site visits</div>
-                    <h1>Smart Certificate Verification System</h1>
-                    <p>
-                        Helping verification officers plan efficient site visits while ensuring authenticity of institutional records.
-                    </p>
-                    <div class="hero-actions">
-                        <a class="btn btn-primary" href="<?= e(APP_URL) ?>/index.php">Get Started</a>
-                        <a class="btn btn-outline" href="<?= e(APP_URL) ?>/register.php">Register</a>
-                    </div>
-                </div>
-                <figure class="hero-figure reveal">
-                    <img
-                        src="https://images.unsplash.com/photo-1526628953301-3e589a6a8b74?auto=format&fit=crop&w=1200&q=80"
-                        alt="Map and planning concept"
-                        loading="lazy"
-                    />
-                    <figcaption class="hero-figure-caption">
-                        Daily schedule and travel estimates for field verification.
-                    </figcaption>
-                </figure>
-            </div>
-        </div>
-    </section>
 
-    <section class="section reveal" aria-label="About">
-        <h2 class="section-title">What This System Does</h2>
-        <p class="section-sub">A simple workflow to create, assign, and track certificate verification site visits.</p>
-
-        <div class="about-grid">
-            <div class="card" style="margin:0;">
-                <p class="muted" style="margin-top:0; margin-bottom:0.75rem;">
-                    Administrators manage verification requests and assign tasks to officers. Officers get a clean daily view of
-                    scheduled institutions, record verification outcomes, and keep everything auditable.
-                </p>
-                <ul class="about-list">
-                    <li><strong>Admin assigns verification tasks</strong> with institution details and schedule.</li>
-                    <li><strong>Officers visit institutions</strong> and verify authenticity on the ground.</li>
-                    <li><strong>The system manages and tracks</strong> tasks, status, and submitted results.</li>
-                </ul>
-            </div>
-            <div class="about-media">
-                <img
-                    src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80"
-                    alt="Professional workflow"
-                    loading="lazy"
-                />
-            </div>
-        </div>
-    </section>
-
-    <section class="section reveal" aria-label="Workflow">
-        <h2 class="section-title">How It Works</h2>
-        <p class="section-sub">Four steps that keep the entire process structured and traceable.</p>
-
-        <div class="how-grid">
-            <div class="how-card">
-                <div class="how-icon">✓</div>
-                <h3>Task Assignment</h3>
-                <p>Admin creates a task and assigns an officer.</p>
-            </div>
-            <div class="how-card">
-                <div class="how-icon">📅</div>
-                <h3>Daily Task View</h3>
-                <p>Officers see a clean, date-wise schedule.</p>
-            </div>
-            <div class="how-card">
-                <div class="how-icon">🗺</div>
-                <h3>Route Planning</h3>
-                <p>Estimate distance to plan time and travel.</p>
-            </div>
-            <div class="how-card">
-                <div class="how-icon">📝</div>
-                <h3>Verification Submission</h3>
-                <p>Officer submits results and updates status.</p>
-            </div>
-        </div>
-    </section>
-
-    <section class="section reveal" aria-label="Optimized travel">
-        <h2 class="section-title">Optimized Travel Planning</h2>
-        <p class="section-sub">Designed for days where officers visit multiple institutions.</p>
-
-        <div class="feature-grid">
-            <div class="feature-card">
-                <p class="muted" style="margin-top:0;">
-                    Officers may have multiple visits on a single day. The system helps estimate travel distance and provides a simple
-                    fuel usage and cost approximation—useful for planning and reporting.
-                </p>
-                <div class="vm-grid" style="margin-top:1rem;">
-                    <div class="vm-card" style="box-shadow:none;">
-                        <div class="tag">DISTANCE</div>
-                        <p>Route-based distance estimate per task.</p>
-                    </div>
-                    <div class="vm-card" style="box-shadow:none;">
-                        <div class="tag">FUEL & COST</div>
-                        <p>Approximate petrol usage and travel cost.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="feature-media">
-                <img
-                    src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1200&q=80"
-                    alt="Route and travel planning"
-                    loading="lazy"
-                />
-            </div>
-        </div>
-    </section>
-
-    <section class="section centered reveal" aria-label="Purpose">
-        <h2 class="section-title">Our Purpose</h2>
-        <p class="section-sub">
-            To simplify and streamline certificate verification by connecting administrators and field officers through an efficient digital workflow.
-        </p>
-    </section>
-
-    <section class="section reveal" aria-label="Contact">
-        <h2 class="section-title">Contact</h2>
-        <p class="section-sub">For support or administrative queries, reach out to the system administrator.</p>
-
-        <div class="contact-grid">
-            <div class="contact-card">
-                <?php if ($admin): ?>
-                    <div class="contact-row">
-                        <div class="contact-label">Name</div>
-                        <div class="contact-value"><?= e((string)($admin['full_name'] ?? 'Admin')) ?></div>
-                    </div>
-                    <div class="contact-row">
-                        <div class="contact-label">Email</div>
-                        <div class="contact-value">
-                            <?= e((string)($admin['username'] ?? '—')) ?>
+        <!-- HERO -->
+        <section class="hero-band" aria-label="Hero">
+            <div class="hero">
+                <div class="hero-grid">
+                    <div class="reveal">
+                        <div class="hero-kicker">🔐 AI-Powered · Primary Source Verification</div>
+                        <h1>Certificate Verification,<br><span>Done Right.</span></h1>
+                        <p>Submit certificates, get them verified at the source, and receive results — powered by AI officer assignment.</p>
+                        <div class="hero-actions">
+                            <a class="btn btn-primary" href="<?= e(APP_URL) ?>/register.php">Start Verification →</a>
+                            <a class="btn btn-outline" href="<?= e(APP_URL) ?>/index.php" style="color:var(--primary);border-color:var(--primary);">Sign In</a>
                         </div>
                     </div>
-                <?php else: ?>
-                    <div class="alert alert-info" style="margin:0;">
-                        Admin contact is not available right now. Please try again later.
+                    <div class="hero-card reveal">
+                        <div class="hero-card-ai">AI Recommended <span>✓</span></div>
+                        <div class="hero-card-head">
+                            <div class="hero-card-icon">📋</div>
+                            <div>
+                                <div class="hero-card-ttl">Verification Dashboard</div>
+                                <div class="hero-card-sub">Live certificate status</div>
+                            </div>
+                        </div>
+                        <div class="hero-items">
+                            <div class="hero-item">
+                                <div class="hero-item-left"><div class="dot dot-g"></div>Employment Certificate</div>
+                                <span class="hbadge hb-green">✓ Genuine</span>
+                            </div>
+                            <div class="hero-item">
+                                <div class="hero-item-left"><div class="dot dot-o"></div>Education Certificate</div>
+                                <span class="hbadge hb-orange">Under Review</span>
+                            </div>
+                            <div class="hero-item">
+                                <div class="hero-item-left"><div class="dot dot-b"></div>Medical Certificate</div>
+                                <span class="hbadge hb-blue">Assigned</span>
+                            </div>
+                        </div>
+                        <div class="hero-ai-note">🤖 AI selected the nearest available officer for fastest verification</div>
                     </div>
-                <?php endif; ?>
+                </div>
             </div>
-            <div class="contact-card">
-                <h3 style="margin-top:0;">Quick Links</h3>
-                <p class="muted" style="margin-top:0.25rem;">Start using the system in seconds.</p>
-                <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.75rem;">
-                    <a class="btn btn-primary" href="<?= e(APP_URL) ?>/index.php">Login</a>
-                    <a class="btn btn-outline" href="<?= e(APP_URL) ?>/register.php">Register</a>
+        </section>
+
+        <!-- STATS -->
+        <div class="stats-band reveal">
+            <div class="stats-inner">
+                <div>
+                    <div class="stat-num">3</div>
+                    <div class="stat-lbl">Roles — Applicant, Admin, Officer</div>
+                </div>
+                <div>
+                    <div class="stat-num">AI</div>
+                    <div class="stat-lbl">Powered Officer Recommendation</div>
+                </div>
+                <div>
+                    <div class="stat-num">100%</div>
+                    <div class="stat-lbl">Traceable Verification Workflow</div>
                 </div>
             </div>
         </div>
-    </section>
+
+        <!-- HOW IT WORKS -->
+        <section class="section reveal" aria-label="Workflow">
+            <div class="eyebrow">How it works</div>
+            <h2 class="sec-title">Four steps to verified.</h2>
+            <p class="sec-sub">From submission to result — simple, transparent, and fully traceable.</p>
+            <div class="how-grid">
+                <div class="how-card">
+                    <div class="how-num">01</div>
+                    <span class="how-ico">📋</span>
+                    <h3>Applicant Submits</h3>
+                    <p>Upload your certificate and select the issuing institution.</p>
+                </div>
+                <div class="how-card">
+                    <div class="how-num">02</div>
+                    <span class="how-ico">🤖</span>
+                    <h3>AI Assigns Officer</h3>
+                    <p>AI recommends the best available officer by workload and distance.</p>
+                </div>
+                <div class="how-card">
+                    <div class="how-num">03</div>
+                    <span class="how-ico">🏛️</span>
+                    <h3>Officer Verifies</h3>
+                    <p>Officer visits the institution and verifies the certificate at source.</p>
+                </div>
+                <div class="how-card">
+                    <div class="how-num">04</div>
+                    <span class="how-ico">✅</span>
+                    <h3>Result Delivered</h3>
+                    <p>Applicant receives a verified badge or fraud notice with reason.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- FEATURES -->
+        <div class="feat-bg reveal">
+            <div class="feat-inner">
+                <div class="eyebrow">Features</div>
+                <h2 class="sec-title">Everything you need.</h2>
+                <p class="sec-sub">Built for all three roles — each with their own focused experience.</p>
+                <div class="feat-grid">
+                    <div class="feat-card">
+                        <span class="feat-ico">🤖</span>
+                        <div class="feat-ttl">AI Officer Recommendation</div>
+                        <div class="feat-dsc">Random Forest model picks the best officer based on pending tasks, completion rate, and distance to institution.</div>
+                    </div>
+                    <div class="feat-card">
+                        <span class="feat-ico">📍</span>
+                        <div class="feat-ttl">Real Road Distance</div>
+                        <div class="feat-dsc">OpenRouteService API calculates accurate road-based distance, petrol usage, and travel cost per trip.</div>
+                    </div>
+                    <div class="feat-card">
+                        <span class="feat-ico">🏅</span>
+                        <div class="feat-ttl">Verified Badge</div>
+                        <div class="feat-dsc">Genuine certificates get a verification badge. Fraud results include the officer's detailed reason and resubmission option.</div>
+                    </div>
+                    <div class="feat-card">
+                        <span class="feat-ico">🔒</span>
+                        <div class="feat-ttl">Role-Based Access</div>
+                        <div class="feat-dsc">Three separate portals — Applicant, Admin, and Officer — each with secure, role-restricted access.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTACT -->
+        <section class="section reveal" aria-label="Contact">
+            <div class="eyebrow">Contact</div>
+            <h2 class="sec-title">Need help?</h2>
+            <p class="sec-sub">Reach out to the system administrator for support.</p>
+            <div class="contact-grid">
+                <div class="contact-card">
+                    <?php if ($admin): ?>
+                        <div class="contact-row">
+                            <span class="c-label">Administrator</span>
+                            <span class="c-value"><?= e((string)($admin['full_name'] ?? 'Admin')) ?></span>
+                        </div>
+                        <div class="contact-row">
+                            <span class="c-label">Email</span>
+                            <span class="c-value"><?= e((string)($admin['username'] ?? '—')) ?></span>
+                        </div>
+                        <div class="contact-row">
+                            <span class="c-label">Support</span>
+                            <span class="c-value">Available on working days</span>
+                        </div>
+                    <?php else: ?>
+                        <p style="color:#64748b; margin:0;">Admin contact not available right now.</p>
+                    <?php endif; ?>
+                </div>
+                <div class="contact-card" style="background:linear-gradient(135deg,#f97316,#ea580c); border-color:transparent;">
+                    <h3 style="margin:0 0 0.5rem; color:#fff; font-size:1.05rem;">Ready to get started?</h3>
+                    <p style="color:rgba(255,255,255,0.85); margin:0 0 1.5rem; font-size:0.875rem;">Create an account and submit your first certificate in minutes.</p>
+                    <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                        <a class="btn-white" href="<?= e(APP_URL) ?>/register.php">Create Account</a>
+                        <a class="btn-ghost" href="<?= e(APP_URL) ?>/index.php">Sign In</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <div class="cta-band reveal">
+            <h2>Verify your certificate today.</h2>
+            <p>Fast, secure, and AI-powered primary source verification.</p>
+            <div class="cta-btns">
+                <a href="<?= e(APP_URL) ?>/register.php" class="btn-white">Create Account</a>
+                <a href="<?= e(APP_URL) ?>/index.php" class="btn-ghost">Sign In</a>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="main-footer">
+        <p>&copy; <?= date('Y') ?> Certificate Verification Site Visit Assistant</p>
+    </footer>
 
     <script>
     (function() {
@@ -516,11 +399,6 @@ function e(string $v): string {
         els.forEach(function(el) { io.observe(el); });
     })();
     </script>
-
-    </main>
-    <footer class="main-footer">
-        <p>&copy; <?= date('Y') ?> Certificate Verification Site Visit Assistant</p>
-    </footer>
     <script src="<?= e(APP_URL) ?>/assets/js/app.js"></script>
 </body>
 </html>

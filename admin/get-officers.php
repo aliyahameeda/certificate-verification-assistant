@@ -1,260 +1,185 @@
 <?php
-require_once __DIR__ . '/../config/config.php';
-require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../includes/auth.php';
-requireAdmin();
-
-/**
- * Python executable: override with PYTHON_EXE environment variable if needed.
- */
-function getPythonExecutable(): string {
-    $env = getenv('PYTHON_EXE');
-    if ($env !== false && $env !== '') {
-        return $env;
-    }
-    return 'C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe';
-}
-
-/**
- * Batch prediction: one process, JSON via temp file. Returns officer_id => score, or null on failure.
- *
- * @param list<array{officer_id:int,pending_tasks:int,completed_tasks:int,avg_distance:float}> $officersData
- * @return array<int,float>|null
- */
-function runBatchOfficerPredictions(array $officersData): ?array {
-    if ($officersData === []) {
-        return [];
-    }
-
-    $script = realpath(__DIR__ . '/../officer-ai-model/predict_all.py');
-    if ($script === false || !is_file($script)) {
-        return null;
-    }
-
-    $tempFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'officers_ai_' . bin2hex(random_bytes(8)) . '.json';
-    if (file_put_contents($tempFile, json_encode($officersData)) === false) {
-        return null;
-    }
-
-    $python = getPythonExecutable();
-    $command = escapeshellarg($python) . ' ' . escapeshellarg($script) . ' ' . escapeshellarg($tempFile);
-    $stderrSink = (PHP_OS_FAMILY === 'Windows') ? ' 2>nul' : ' 2>/dev/null';
-    $output = shell_exec($command . $stderrSink);
-
-    if (file_exists($tempFile)) {
-        @unlink($tempFile);
-    }
-
-    if ($output === null || $output === '') {
-        return null;
-    }
-
-    $output = trim($output);
-    $scores = json_decode($output, true);
-    if (!is_array($scores)) {
-        return null;
-    }
-
-    $scoreMap = [];
-    foreach ($scores as $s) {
-        if (!isset($s['officer_id'])) {
-            continue;
-        }
-        $scoreMap[(int)$s['officer_id']] = isset($s['score']) ? (float)$s['score'] : 0.0;
-    }
-
-    return $scoreMap;
-}
-
-/**
- * Haversine distance (KM)
- */
-function distance($lat1, $lon1, $lat2, $lon2) {
-    $earthRadius = 6371;
-
-    $dLat = deg2rad($lat2 - $lat1);
-    $dLon = deg2rad($lon2 - $lon1);
-
-    $a = sin($dLat / 2) * sin($dLat / 2) +
-        cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
-        sin($dLon / 2) * sin($dLon / 2);
-
-    $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
-    return $earthRadius * $c;
-}
-
-/**
- * @return array{0:int,1:int,2:float} pending, completed, avg_distance_km
- */
-function computeOfficerTaskMetrics(PDO $pdo, array $officer): array {
-    $officer_id = (int)$officer['id'];
-
-    $stmt = $pdo->prepare("
-        SELECT t.status, i.latitude, i.longitude
-        FROM task_assignments ta
-        JOIN tasks t ON t.id = ta.task_id
-        JOIN institutions i ON i.id = t.institution_id
-        WHERE ta.officer_id = ?
-    ");
-    $stmt->execute([$officer_id]);
-    $tasks = $stmt->fetchAll();
-
-    $pending = 0;
-    $completed = 0;
-
-    $baseLat = (float)$officer['base_latitude'];
-    $baseLng = (float)$officer['base_longitude'];
-
-    $totalDistance = 0;
-    $count = 0;
-
-    $prevLat = $baseLat;
-    $prevLng = $baseLng;
-
-    foreach ($tasks as $t) {
-        if ($t['status'] === 'assigned') {
-            $pending++;
-        }
-        if ($t['status'] === 'completed') {
-            $completed++;
-        }
-
-        if (!empty($t['latitude']) && !empty($t['longitude'])) {
-            $lat = (float)$t['latitude'];
-            $lng = (float)$t['longitude'];
-
-            $totalDistance += distance($prevLat, $prevLng, $lat, $lng);
-
-            $prevLat = $lat;
-            $prevLng = $lng;
-            $count++;
-        }
-    }
-
-    $avgDistance = ($count > 0) ? ($totalDistance / $count) : 0.0;
-
-    return [$pending, $completed, $avgDistance];
-}
-
-/**
- * @param list<array<string,mixed>> $officers
- * @return list<array<string,mixed>>
- */
-function buildEnhancedOfficersWithScores(PDO $pdo, array $officers): array {
-    $officersData = [];
-    foreach ($officers as $officer) {
-        [$pending, $completed, $avgDistance] = computeOfficerTaskMetrics($pdo, $officer);
-        $officersData[] = [
-            'officer' => $officer,
-            'pending' => $pending,
-            'completed' => $completed,
-            'avg_distance' => $avgDistance,
-        ];
-    }
-
-    $payload = [];
-    foreach ($officersData as $row) {
-        $total = $row['pending'] + $row['completed'];
-        $completion_rate = ($total > 0) ? ($row['completed'] / $total) : 0;
-        
-        $payload[] = [
-            'officer_id' => (int)$row['officer']['id'],
-            'pending_tasks' => (int)$row['pending'],
-            'completed_tasks' => (int)$row['completed'],
-            'avg_distance' => (float)$row['avg_distance'],
-            'completion_rate' => (float)$completion_rate
-        ];
-    }
-
-    $scoreMap = runBatchOfficerPredictions($payload);
-    $haveScores = false;
-    if ($scoreMap !== null && $payload !== []) {
-        $haveScores = true;
-        foreach ($payload as $p) {
-            if (!array_key_exists((int)$p['officer_id'], $scoreMap)) {
-                $haveScores = false;
-                break;
-            }
-        }
-    }
-
-    $enhanced = [];
-    foreach ($officersData as $row) {
-        $oid = (int)$row['officer']['id'];
-        $officer = $row['officer'];
-        $officer['ai_score'] = $haveScores && array_key_exists($oid, $scoreMap) ? $scoreMap[$oid] : 0.0;
-        $officer['ai_recommended'] = 0;
-      
-        $enhanced[] = $officer;
-    }
-
-    if ($haveScores) {
-        usort($enhanced, static function ($a, $b) {
-            return ($b['ai_score'] ?? 0) <=> ($a['ai_score'] ?? 0);
-        });
-
-        if ($enhanced !== []) {
-            $enhanced[0]['ai_recommended'] = 1;
-        }
-    }
-
-    return $enhanced;
-}
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 header('Content-Type: application/json');
 
-$institution_id = (int)($_GET['institution_id'] ?? 0);
+include __DIR__ . '/../config/database.php';
+
+$institution_id = isset($_GET['institution_id']) ? (int)$_GET['institution_id'] : 0;
+
 if (!$institution_id) {
-    echo json_encode([
-        'officers' => [],
-        'fallback' => false,
-        'message' => 'Invalid institution selected.',
-    ]);
+    echo json_encode(["officers" => [], "message" => "Invalid institution"]);
     exit;
 }
 
-$districtStmt = $pdo->prepare('SELECT district FROM institutions WHERE id = ?');
-$districtStmt->execute([$institution_id]);
-$district = $districtStmt->fetchColumn();
+/**
+ * STEP 1: Get district
+ */
+$stmt = $pdo->prepare("SELECT district FROM institutions WHERE id = ?");
+$stmt->execute([$institution_id]);
+$institution = $stmt->fetch();
 
-if ($district === false) {
-    echo json_encode([
-        'officers' => [],
-        'fallback' => false,
-        'message' => 'Institution not found.',
-    ]);
+if (!$institution) {
+    echo json_encode(["officers" => [], "message" => "Institution not found"]);
     exit;
 }
 
-$officerStmt = $pdo->prepare("SELECT id, full_name, username, base_latitude, base_longitude FROM users WHERE role = 'officer' AND district = ? ORDER BY full_name");
-$officerStmt->execute([$district]);
-$officers = $officerStmt->fetchAll();
+$district = $institution['district'];
 
-$fallback = false;
-$message = '';
+/**
+ * STEP 2: Get officers
+ */
+$stmt = $pdo->prepare("
+    SELECT id, full_name, username
+    FROM users
+    WHERE district = ? AND role = 'officer'
+");
+$stmt->execute([$district]);
+$officers = $stmt->fetchAll();
 
-if ($officers === []) {
-    echo json_encode([
-        'officers' => [],
-        'fallback' => false,
-        'message' => 'No officers available in this district.',
-    ]);
+if (!$officers) {
+    echo json_encode(["officers" => [], "message" => "No officers found"]);
     exit;
 }
 
-if ($officers === []) {
-    echo json_encode([
-        'officers' => [],
-        'fallback' => $fallback,
-        'message' => $message ?: 'No officers available.',
-    ]);
-    exit;
+/**
+ * STEP 3: Count tasks
+ */
+$taskCounts = [];
+
+foreach ($officers as $o) {
+    $stmt = $pdo->prepare("SELECT COUNT(*) as total FROM tasks WHERE officer_id = ?");
+    $stmt->execute([$o['id']]);
+    $row = $stmt->fetch();
+    $taskCounts[$o['id']] = (int)$row['total'];
+
+    // Also store completed and failed separately for fairness check
+    $stmt = $pdo->prepare("SELECT COUNT(*) as total FROM tasks WHERE officer_id = ? AND status IN ('completed','verified')");
+    $stmt->execute([$o['id']]);
+    $completedCounts[$o['id']] = (int)$stmt->fetch()['total'];
+}
+/**
+ * STEP 4: Prepare input for ML
+ */
+$input = [];
+
+foreach ($officers as $o) {
+    $completed = $completedCounts[$o['id']];
+
+   // Real pending tasks
+   $stmt = $pdo->prepare("
+   SELECT COUNT(*) as total FROM tasks 
+   WHERE officer_id = ? AND status = 'assigned'
+");
+$stmt->execute([$o['id']]);
+$pending = (int)$stmt->fetch()['total'];
+
+// Real failed tasks
+$stmt = $pdo->prepare("
+   SELECT COUNT(*) as total FROM tasks 
+   WHERE officer_id = ? AND status = 'failed'
+");
+$stmt->execute([$o['id']]);
+$failed = (int)$stmt->fetch()['total'];
+
+    // Real avg distance from travel_logs
+    $stmt = $pdo->prepare("
+        SELECT AVG(distance_km) as avg_dist FROM travel_logs 
+        WHERE officer_id = ?
+    ");
+    $stmt->execute([$o['id']]);
+    $row = $stmt->fetch();
+    $avg_distance = $row['avg_dist'] ? (float)$row['avg_dist'] : 5;
+
+    $input[] = [
+        "officer_id"      => $o['id'],
+        "pending_tasks"   => $pending,
+        "completed_tasks" => $completed,
+        "failed_tasks"    => $failed,
+        "avg_distance"    => $avg_distance
+    ];
 }
 
-$enhancedOfficers = buildEnhancedOfficersWithScores($pdo, $officers);
+$inputFile = __DIR__ . "/../officer-ai-model/input.json";
+file_put_contents($inputFile, json_encode($input));
 
+/**
+ * STEP 5: Call Python model
+ */
+$command = "\"C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe\" " . __DIR__ . "/../officer-ai-model/predict_all.py " . $inputFile;
+$output = shell_exec($command);
+
+$results = json_decode($output, true);
+
+/**
+ * STEP 6: Map scores
+ */
+$scoreMap = [];
+
+if (is_array($results)) {
+    foreach ($results as $r) {
+        $scoreMap[$r['officer_id']] = $r['score'];
+    }
+}
+
+/**
+ * STEP 7: Attach scores
+ */
+foreach ($officers as &$o) {
+    $o['ai_score'] = $scoreMap[$o['id']] ?? 0;
+}
+unset($o);
+
+/**
+ * STEP 8: Sort by ML score
+ */
+usort($officers, function($a, $b) {
+    return $b['ai_score'] <=> $a['ai_score'];
+});
+
+/**
+ * STEP 9: Fairness override
+ */
+$recommended_id = null;
+$reason = "";
+
+foreach ($officers as $o) {
+    if (($taskCounts[$o['id']] ?? 0) == 0) {
+        $recommended_id = $o['id'];
+        $reason = "fairness_override_new_officer";
+        break;
+    }
+}
+
+/**
+ * STEP 10: Final selection
+ */
+foreach ($officers as &$o) {
+    $o['ai_recommended'] = 0;
+}
+
+if ($recommended_id !== null) {
+    // fairness wins
+    foreach ($officers as &$o) {
+        if ($o['id'] == $recommended_id) {
+            $o['ai_recommended'] = 1;
+            break;
+        }
+    }
+} else {
+    // ML wins
+    if (count($officers) > 0) {
+        $officers[0]['ai_recommended'] = 1;
+        $reason = "ml_model_prediction";
+    }
+}
+unset($o);
+
+/**
+ * FINAL OUTPUT
+ */
 echo json_encode([
-    'officers' => $enhancedOfficers,
-    'fallback' => $fallback,
-    'message' => $message,
+    "officers" => $officers,
+    "reason" => $reason
 ]);
