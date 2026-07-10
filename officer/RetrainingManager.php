@@ -34,7 +34,8 @@ class RetrainingManager {
                 error_log("[RetrainingManager] Threshold met! Triggering retrain...");
                 
                 $model_dir = dirname($this->tracking_file);
-                $cmd = "cd $model_dir && \"C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe\" generate_extended_dataset.py && \"C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe\" train_model.py";
+                $python = PYTHON_PATH;
+                $cmd = "cd $model_dir && \"$python\" generate_extended_dataset.py && \"$python\" train_model.py";
                 $output = shell_exec($cmd . " 2>&1");
                 
                 error_log("[RetrainingManager] Retrain output: $output");

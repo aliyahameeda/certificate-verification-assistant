@@ -1,75 +1,75 @@
 {
-  "accuracy": 0.922,
-  "auc_roc": 0.963,
-  "cv_mean": 0.93,
-  "cv_std": 0.041,
-  "training_size": 210,
-  "test_size": 90,
-  "total_dataset": 300,
+  "accuracy": 0.962,
+  "auc_roc": 0.986,
+  "cv_mean": 0.956,
+  "cv_std": 0.012,
+  "training_size": 421,
+  "test_size": 106,
+  "total_dataset": 527,
   "feature_importance": {
-    "completion_rate": 0.41,
-    "pending_tasks": 0.289,
-    "completed_tasks": 0.112,
-    "avg_distance": 0.103,
-    "failed_tasks": 0.087
+    "completion_rate": 0.51,
+    "completed_tasks": 0.187,
+    "pending_tasks": 0.144,
+    "avg_distance": 0.095,
+    "failed_tasks": 0.064
   },
   "algorithm_comparison": {
     "Random Forest (current)": {
-      "mean": 0.93,
-      "std": 0.041
+      "mean": 0.956,
+      "std": 0.012
     },
     "Gradient Boosting (XGBoost-like)": {
-      "mean": 0.937,
-      "std": 0.019
+      "mean": 0.96,
+      "std": 0.015
     },
     "Decision Tree": {
-      "mean": 0.89,
-      "std": 0.025
+      "mean": 0.947,
+      "std": 0.02
     },
     "Logistic Regression": {
-      "mean": 0.937,
-      "std": 0.027
+      "mean": 0.987,
+      "std": 0.005
     }
   },
   "edge_case_results": [
     {
       "label": "Perfect officer (0 pending, max completed, near)",
-      "score": 1.0,
+      "score": 0.891,
       "decision": "RECOMMEND \u2713"
     },
     {
       "label": "Overloaded officer (9 pending, low completion)",
-      "score": 0.098,
+      "score": 0.017,
       "decision": "NOT recommended \u2717"
     },
     {
       "label": "Far but reliable (0 pending, 100 km, 100% rate)",
-      "score": 0.739,
-      "decision": "RECOMMEND \u2713"
+      "score": 0.413,
+      "decision": "NOT recommended \u2717"
     },
     {
       "label": "Average officer (5 pending, 25 km, 50%)",
-      "score": 0.015,
+      "score": 0.009,
       "decision": "NOT recommended \u2717"
     },
     {
       "label": "Brand new officer (no history at all)",
-      "score": 0.764,
-      "decision": "RECOMMEND \u2713"
+      "score": 0.077,
+      "decision": "NOT recommended \u2717"
     },
     {
       "label": "Worst case (10 pending, 50 km, 0% completion)",
-      "score": 0.053,
+      "score": 0.0,
       "decision": "NOT recommended \u2717"
     },
     {
       "label": "Best case (0 pending, 0.5 km, 99% completion)",
-      "score": 0.989,
+      "score": 0.788,
       "decision": "RECOMMEND \u2713"
     },
     {
       "label": "Out-of-range: 20 pending (never seen in training)",
-      "score": 0.044,
+      "score": 0.025,
       "decision": "NOT recommended \u2717"
     }
   ],

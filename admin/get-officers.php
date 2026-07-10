@@ -107,7 +107,7 @@ file_put_contents($inputFile, json_encode($input));
 /**
  * STEP 5: Call Python model
  */
-$command = "\"C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe\" " . __DIR__ . "/../officer-ai-model/predict_all.py " . $inputFile;
+$command = "\"" . PYTHON_PATH . "\" " . __DIR__ . "/../officer-ai-model/predict_all.py " . $inputFile;
 $output = shell_exec($command);
 
 $results = json_decode($output, true);

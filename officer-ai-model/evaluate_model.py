@@ -33,59 +33,26 @@ from sklearn.tree import DecisionTreeClassifier
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # ─────────────────────────────────────────────
-# STEP 1: Generate larger synthetic dataset
+# STEP 1: Load the SAME dataset the real model was trained on
 # ─────────────────────────────────────────────
 print("=" * 60)
-print("STEP 1: Generating synthetic dataset (300 records)")
+print("STEP 1: Loading current live dataset (dataset_extended.csv)")
 print("=" * 60)
 
-np.random.seed(42)
-N = 300
+dataset_path = os.path.join(BASE_DIR, "dataset_extended.csv")
+df = pd.read_csv(dataset_path)
 
-pending = np.random.poisson(lam=3, size=N)
-completed = pending + np.random.randint(0, 5, N)
-failed = np.random.randint(0, 5, size=N)
-avg_dist = np.random.normal(loc=15, scale=5, size=N)
-avg_dist = np.clip(avg_dist, 1, 50)
-comp_rate  = completed / (pending + completed + failed + 1e-6)
+if "failed_tasks" not in df.columns:
+    df["failed_tasks"] = 0
 
-comp_rate = np.where(
-    (pending + completed + failed) == 0,
-    0.5,
-    comp_rate
-)
-# Same formula as generate_dataset.php:
-#   score = (completed * 3) - (pending * 5) - (failed * 2) - (avg_distance * 0.2)
-#   recommended = (score > 8)
-availability_bonus = np.where(pending == 0, 5, 0)
-
-score = (
-    (completed * 3)
-    - (pending * 5)
-    - (failed * 2)
-    - (avg_dist * 0.2)
-    + availability_bonus
+df["completion_rate"] = df["completed_tasks"] / (
+    df["pending_tasks"] + df["completed_tasks"] + df["failed_tasks"] + 1e-6
 )
 
-recommended = (score > np.percentile(score, 70)).astype(int)
-
-df = pd.DataFrame({
-    "pending_tasks":   pending,
-    "completed_tasks": completed,
-    "failed_tasks":    failed,
-    "avg_distance":    avg_dist,
-    "completion_rate": comp_rate,
-    "recommended":     recommended,
-})
-
-print(f"  Total rows      : {len(df)}")
-print(f"  Recommended = 1 : {recommended.sum()}")
-print(f"  Recommended = 0 : {(1 - recommended).sum()}")
-print()
-
-# Also save this expanded dataset to CSV
-df.to_csv(os.path.join(BASE_DIR, "dataset_extended.csv"), index=False)
-print("  Saved as dataset_extended.csv")
+N = len(df)
+print(f"  Total rows      : {N}")
+print(f"  Recommended = 1 : {df['recommended'].sum()}")
+print(f"  Recommended = 0 : {(1 - df['recommended']).sum()}")
 print()
 
 # ─────────────────────────────────────────────
@@ -100,8 +67,10 @@ df["avg_distance"] = np.clip(df["avg_distance"], 1, 50)
 X = df[["pending_tasks", "completed_tasks", "failed_tasks", "avg_distance", "completion_rate"]]
 y = df["recommended"]
 
+# Same split settings as train_model.py (test_size=0.2, random_state=42)
+# so "test data" here is guaranteed to be data the real model never trained on.
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.3, random_state=42, stratify=y
+    X, y, test_size=0.2, random_state=42
 )
 
 print("=" * 60)
@@ -112,22 +81,15 @@ print(f"  Test rows     : {len(X_test)}  ← UNSEEN data")
 print()
 
 # ─────────────────────────────────────────────
-# STEP 3: Train primary model (Random Forest)
+# STEP 3: Load the model that is ACTUALLY deployed right now
 # ─────────────────────────────────────────────
 print("=" * 60)
-print("STEP 3: Training Random Forest (current model)")
+print("STEP 3: Loading the currently deployed model (model.pkl)")
 print("=" * 60)
 
-# CHANGE #6: Improved model
-rf = RandomForestClassifier(
-    n_estimators=200,
-    max_depth=10,
-    class_weight="balanced",
-    random_state=42
-)
-rf.fit(X_train, y_train)
-joblib.dump(rf, os.path.join(BASE_DIR, "model.pkl"))
-print("  Saved updated model to model.pkl")
+model_path = os.path.join(BASE_DIR, "model.pkl")
+rf = joblib.load(model_path)
+print("  Loaded model.pkl (this is the exact model your app is using)")
 print()
 
 # ─────────────────────────────────────────────

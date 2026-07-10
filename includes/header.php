@@ -57,7 +57,7 @@ $current = currentUser();
     <?php endif; ?>
 <?php endif; ?>
 <?php if (empty($hideHomeLink)): ?>
-    <li><a href="home.php">Home</a></li>
+    <li><a href="<?= APP_URL ?>/home.php">Home</a></li>
 <?php endif; ?>
                     <li>
                         <span class="user-info">
