@@ -211,16 +211,16 @@ function e(string $v): string {
             <div class="hero">
                 <div class="hero-grid">
                     <div class="reveal">
-                        <div class="hero-kicker">🔐 AI-Powered · Primary Source Verification</div>
+                        <div class="hero-kicker">🔐 Primary Source Verification</div>
                         <h1>Certificate Verification,<br><span>Done Right.</span></h1>
-                        <p>Submit certificates, get them verified at the source, and receive results — powered by AI officer assignment.</p>
+                        <p>Submit your certificate, track it through verification at the source, and get a clear, trusted result.</p>
                         <div class="hero-actions">
                             <a class="btn btn-primary" href="<?= e(APP_URL) ?>/register.php">Start Verification →</a>
                             <a class="btn btn-outline" href="<?= e(APP_URL) ?>/index.php" style="color:var(--primary);border-color:var(--primary);">Sign In</a>
                         </div>
                     </div>
                     <div class="hero-card reveal">
-                        <div class="hero-card-ai">AI Recommended <span>✓</span></div>
+                        <div class="hero-card-ai">Live Status <span>✓</span></div>
                         <div class="hero-card-head">
                             <div class="hero-card-icon">📋</div>
                             <div>
@@ -242,7 +242,7 @@ function e(string $v): string {
                                 <span class="hbadge hb-blue">Assigned</span>
                             </div>
                         </div>
-                        <div class="hero-ai-note">🤖 AI selected the nearest available officer for fastest verification</div>
+                        <div class="hero-ai-note">📌 Track every submission from assignment to final result, in one place</div>
                     </div>
                 </div>
             </div>
@@ -256,8 +256,8 @@ function e(string $v): string {
                     <div class="stat-lbl">Roles — Applicant, Admin, Officer</div>
                 </div>
                 <div>
-                    <div class="stat-num">AI</div>
-                    <div class="stat-lbl">Powered Officer Recommendation</div>
+                    <div class="stat-num">Fast</div>
+                    <div class="stat-lbl">Officer Assignment</div>
                 </div>
                 <div>
                     <div class="stat-num">100%</div>
@@ -280,9 +280,9 @@ function e(string $v): string {
                 </div>
                 <div class="how-card">
                     <div class="how-num">02</div>
-                    <span class="how-ico">🤖</span>
-                    <h3>AI Assigns Officer</h3>
-                    <p>AI recommends the best available officer by workload and distance.</p>
+                    <span class="how-ico">🧭</span>
+                    <h3>Officer Assigned</h3>
+                    <p>An available officer is assigned to your case for quick turnaround.</p>
                 </div>
                 <div class="how-card">
                     <div class="how-num">03</div>
@@ -307,14 +307,14 @@ function e(string $v): string {
                 <p class="sec-sub">Built for all three roles — each with their own focused experience.</p>
                 <div class="feat-grid">
                     <div class="feat-card">
-                        <span class="feat-ico">🤖</span>
-                        <div class="feat-ttl">AI Officer Recommendation</div>
-                        <div class="feat-dsc">Random Forest model picks the best officer based on pending tasks, completion rate, and distance to institution.</div>
+                        <span class="feat-ico">⚡</span>
+                        <div class="feat-ttl">Quick Officer Assignment</div>
+                        <div class="feat-dsc">Cases are matched to an available officer based on workload and location, so verification starts without delay.</div>
                     </div>
                     <div class="feat-card">
                         <span class="feat-ico">📍</span>
-                        <div class="feat-ttl">Real Road Distance</div>
-                        <div class="feat-dsc">OpenRouteService API calculates accurate road-based distance, petrol usage, and travel cost per trip.</div>
+                        <div class="feat-ttl">Clear Travel Estimates</div>
+                        <div class="feat-dsc">Officers get accurate distance and cost estimates for site visits, so trips are planned efficiently.</div>
                     </div>
                     <div class="feat-card">
                         <span class="feat-ico">🏅</span>
@@ -368,7 +368,7 @@ function e(string $v): string {
         <!-- CTA -->
         <div class="cta-band reveal">
             <h2>Verify your certificate today.</h2>
-            <p>Fast, secure, and AI-powered primary source verification.</p>
+            <p>Fast, secure, and reliable primary source verification.</p>
             <div class="cta-btns">
                 <a href="<?= e(APP_URL) ?>/register.php" class="btn-white">Create Account</a>
                 <a href="<?= e(APP_URL) ?>/index.php" class="btn-ghost">Sign In</a>

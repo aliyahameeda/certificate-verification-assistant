@@ -52,10 +52,10 @@ require_once __DIR__ . '/../includes/header.php';
                         box-shadow: 0 4px 15px rgba(39,174,96,0.3);">
                 <div style="font-size: 3rem; margin-bottom: 0.5rem;">✅</div>
                 <div style="color: white; font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem;">
-                    Certificate Verified
+                    Site Visit Conducted
                 </div>
                 <div style="color: #d4f5e2; font-size: 1rem; margin-bottom: 1rem;">
-                    This certificate has been verified as <strong>GENUINE</strong> by DataFlow
+                    SITE VISIT FOR THIS CERTIFICATE HAS BEEN COMPLETED SUCCESSFULLY AND MARKED <strong>GENUINE</strong> by DataFlow
                 </div>
                 <div style="background: white; border-radius: 8px; padding: 1rem; display: inline-block;
                             min-width: 280px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
@@ -74,7 +74,7 @@ require_once __DIR__ . '/../includes/header.php';
                     </div>
                     <div style="margin-top:0.75rem; padding-top:0.75rem; border-top:1px solid #e0e0e0;
                                 color:#1a7f4b; font-size:0.8rem; font-weight:600;">
-                        ✓ Verified Genuine — <?= date('d M Y', strtotime($s['updated_at'])) ?>
+                        ✓ Proceed for further verification stages — <?= date('d M Y', strtotime($s['updated_at'])) ?>
                     </div>
                 </div>
             </div>
@@ -161,7 +161,7 @@ $currentStep = $steps[$s['status']] ?? 1;
 <tr>
     <td style="padding:0.4rem 0; color:#666; width:180px;">Certificate Ref</td>
     <td style="padding:0.4rem 0; font-weight:600;">
-        <?= htmlspecialchars($s['certificate_ref']) ?>
+        <?= $s['certificate_ref'] ? htmlspecialchars($s['certificate_ref']) : '<span style="color:#999; font-weight:400;">Pending admin review</span>' ?>
     </td>
 </tr>
                 <tr>

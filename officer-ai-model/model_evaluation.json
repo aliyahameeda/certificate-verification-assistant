@@ -34,27 +34,27 @@
   "edge_case_results": [
     {
       "label": "Perfect officer (0 pending, max completed, near)",
-      "score": 0.891,
+      "score": 0.907,
       "decision": "RECOMMEND \u2713"
     },
     {
       "label": "Overloaded officer (9 pending, low completion)",
-      "score": 0.017,
+      "score": 0.0,
       "decision": "NOT recommended \u2717"
     },
     {
       "label": "Far but reliable (0 pending, 100 km, 100% rate)",
-      "score": 0.413,
+      "score": 0.396,
       "decision": "NOT recommended \u2717"
     },
     {
       "label": "Average officer (5 pending, 25 km, 50%)",
-      "score": 0.009,
+      "score": 0.007,
       "decision": "NOT recommended \u2717"
     },
     {
       "label": "Brand new officer (no history at all)",
-      "score": 0.077,
+      "score": 0.046,
       "decision": "NOT recommended \u2717"
     },
     {
@@ -64,12 +64,12 @@
     },
     {
       "label": "Best case (0 pending, 0.5 km, 99% completion)",
-      "score": 0.788,
+      "score": 0.791,
       "decision": "RECOMMEND \u2713"
     },
     {
       "label": "Out-of-range: 20 pending (never seen in training)",
-      "score": 0.025,
+      "score": 0.024,
       "decision": "NOT recommended \u2717"
     }
   ],

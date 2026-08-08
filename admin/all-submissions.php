@@ -59,7 +59,7 @@ require_once __DIR__ . '/../includes/header.php';
                             <?= htmlspecialchars($s['applicant_name']) ?><br>
                             <small style="color:#888;"><?= htmlspecialchars($s['applicant_username']) ?></small>
                         </td>
-                        <td><?= htmlspecialchars($s['certificate_ref']) ?></td>
+                        <td><?= $s['certificate_ref'] ? htmlspecialchars($s['certificate_ref']) : '<span style="color:#999;">—</span>' ?></td>
                         <td><?= htmlspecialchars($s['institution_name']) ?>, <?= htmlspecialchars($s['district']) ?></td>
                         <td><?= date('d M Y', strtotime($s['submitted_at'])) ?></td>
                         <td>

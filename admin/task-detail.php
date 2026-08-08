@@ -27,9 +27,7 @@ if (!$task) {
 }
 
 $result = null;
-$dailyCompleted = (int)($task['daily_completed'] ?? 0) === 1;
-$canShowVerification = $dailyCompleted && in_array($task['status'], ['completed', 'verified', 'failed'], true);
-if ($canShowVerification) {
+if (in_array($task['status'], ['completed', 'verified', 'failed'], true)) {
     $stmt = $pdo->prepare('SELECT result, remarks, verified_at FROM verification_results WHERE task_id = ?');
     $stmt->execute([$task_id]);
     $result = $stmt->fetch();
@@ -56,14 +54,14 @@ require_once __DIR__ . '/../includes/header.php';
         <?php if ($task['notes']): ?>
             <tr><th>Notes</th><td><?= nl2br(htmlspecialchars($task['notes'])) ?></td></tr>
         <?php endif; ?>
-        <?php if ($canShowVerification && $task['status'] === 'failed' && !$result): ?>
-            <tr><th>Verification result</th><td><span class="badge badge-fraud">Failed (not completed)</span></td></tr>
-        <?php elseif ($result): ?>
+        <?php if ($result): ?>
             <tr><th>Verification result</th><td><span class="badge badge-<?= $result['result'] === 'verified_genuine' ? 'genuine' : 'fraud' ?>"><?= $result['result'] === 'verified_genuine' ? 'Verified Genuine' : 'Verified Fraud' ?></span></td></tr>
             <tr><th>Remarks</th><td><?= nl2br(htmlspecialchars($result['remarks'] ?? '—')) ?></td></tr>
             <tr><th>Verified at</th><td><?= htmlspecialchars($result['verified_at']) ?></td></tr>
-        <?php elseif (in_array($task['status'], ['completed', 'verified', 'failed'], true) && !$dailyCompleted): ?>
-            <tr><th>Verification result</th><td class="text-muted">Pending officer daily completion</td></tr>
+        <?php elseif ($task['status'] === 'failed'): ?>
+            <tr><th>Verification result</th><td><span class="badge badge-fraud">Failed (not completed)</span></td></tr>
+        <?php elseif (in_array($task['status'], ['completed', 'verified'], true)): ?>
+            <tr><th>Verification result</th><td class="text-muted">No verification result recorded.</td></tr>
         <?php endif; ?>
     </table>
 

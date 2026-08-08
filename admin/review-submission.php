@@ -49,14 +49,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $pdo->beginTransaction();
         try {
-            // Create task from submission
+            // Create task from submission. certificate_ref starts blank here —
+            // it is generated just below, once we have the task's own unique
+            // auto-increment id to base it on. Never wait on or trust any
+            // applicant-supplied reference number.
             $stmt = $pdo->prepare("
             INSERT INTO tasks 
     (certificate_ref, institution_id, scheduled_date, notes, created_by, status, certificate_path, officer_id)
-VALUES (?, ?, ?, ?, ?, 'assigned', ?, ?)
+VALUES ('', ?, ?, ?, ?, 'assigned', ?, ?)
         ");
         $stmt->execute([
-            $submission['certificate_ref'],
             $submission['institution_id'],
             $scheduled_date,
             $submission['notes'],
@@ -66,16 +68,32 @@ VALUES (?, ?, ?, ?, ?, 'assigned', ?, ?)
         ]);
             $task_id = (int)$pdo->lastInsertId();
 
+            // Auto-generate the official certificate reference number from the
+            // task's own unique id — this can never collide with another
+            // auto-generated ref, since task ids are unique by definition.
+            // The uniqueness check below is just an extra safety net in case
+            // it ever matches an old, manually-typed reference number.
+            $certificate_ref = 'CERT-' . date('Y') . '-' . str_pad((string)$task_id, 4, '0', STR_PAD_LEFT);
+            $dupeCheck = $pdo->prepare('SELECT id FROM tasks WHERE certificate_ref = ? AND id != ?');
+            $dupeCheck->execute([$certificate_ref, $task_id]);
+            if ($dupeCheck->fetch()) {
+                $certificate_ref .= '-' . strtoupper(bin2hex(random_bytes(2)));
+            }
+            $pdo->prepare('UPDATE tasks SET certificate_ref = ? WHERE id = ?')
+                ->execute([$certificate_ref, $task_id]);
+
             // Assign officer
             $pdo->prepare('INSERT INTO task_assignments (task_id, officer_id) VALUES (?, ?)')
                 ->execute([$task_id, $officer_id]);
 
-            // Link task back to submission and mark as under_review
+            // Link task back to submission, store the generated reference
+            // number there too (for the applicant's own records), and mark
+            // as under_review
             $pdo->prepare("
                 UPDATE certificate_submissions 
-                SET task_id = ?, status = 'under_review' 
+                SET task_id = ?, certificate_ref = ?, status = 'under_review' 
                 WHERE id = ?
-            ")->execute([$task_id, $submission_id]);
+            ")->execute([$task_id, $certificate_ref, $submission_id]);
 
             $pdo->commit();
             header('Location: task-detail.php?id=' . $task_id);
@@ -118,7 +136,7 @@ require_once __DIR__ . '/../includes/header.php';
 <tr>
     <td style="padding:0.4rem 0; color:#666;">Certificate Ref</td>
     <td style="padding:0.4rem 0; font-weight:600;">
-        <?= htmlspecialchars($submission['certificate_ref']) ?>
+        <?= $submission['certificate_ref'] ? htmlspecialchars($submission['certificate_ref']) : '<span style="color:#999; font-weight:400;">Will be generated once you assign an officer below</span>' ?>
     </td>
 </tr>
         <tr>
